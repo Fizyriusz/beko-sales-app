@@ -1,4 +1,5 @@
 {% extends "produkty/base.html" %}
+{% load l10n %}
 
 {% block title %}Realizacja targetu{% endblock %}
 
@@ -70,7 +71,7 @@
                         {% if postep.suma.proc_beko != None %}
                         <div class="progress mb-1" style="height:22px;">
                             <div class="progress-bar {% if postep.suma.proc_beko >= 100 %}bg-success{% elif postep.suma.proc_beko >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                                 role="progressbar" style="width: {% if postep.suma.proc_beko > 100 %}100{% else %}{{ postep.suma.proc_beko }}{% endif %}%;">
+                                 role="progressbar" style="width: {% if postep.suma.proc_beko > 100 %}100{% else %}{{ postep.suma.proc_beko|unlocalize }}{% endif %}%;">
                                 {{ postep.suma.proc_beko }}%
                             </div>
                         </div>
@@ -94,7 +95,7 @@
                         {% if postep.suma.proc_whirlpool != None %}
                         <div class="progress mb-1" style="height:22px;">
                             <div class="progress-bar {% if postep.suma.proc_whirlpool >= 100 %}bg-success{% elif postep.suma.proc_whirlpool >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                                 role="progressbar" style="width: {% if postep.suma.proc_whirlpool > 100 %}100{% else %}{{ postep.suma.proc_whirlpool }}{% endif %}%;">
+                                 role="progressbar" style="width: {% if postep.suma.proc_whirlpool > 100 %}100{% else %}{{ postep.suma.proc_whirlpool|unlocalize }}{% endif %}%;">
                                 {{ postep.suma.proc_whirlpool }}%
                             </div>
                         </div>
@@ -123,6 +124,13 @@
             Rozliczenie kwartalne to <strong>suma celów miesięcznych</strong> z tego kwartału.
         </p>
         {% endif %}
+        {% if postep.ma_oficjalne %}
+        <p class="small text-success">
+            <i class="fas fa-circle-check me-1"></i>
+            Miesiące oznaczone „oficjalnie” liczone są z rozliczeń od koordynatora (Sprzedaż → Rozliczenia i kwartał),
+            pozostałe - ze sprzedaży wpisanej w aplikacji.
+        </p>
+        {% endif %}
 
         <!-- Rozbicie miesięczne -->
         <div class="card">
@@ -145,13 +153,15 @@
                                 <td>
                                     <strong>{{ w.nazwa }}</strong>
                                     {% if not w.ma_target %}<br><small class="text-muted">brak celu</small>{% endif %}
+                                    {% if w.oficjalne %}<br><span class="badge bg-success">oficjalnie</span>
+                                    <br><small class="text-muted">w aplikacji: {{ w.app_beko }} / {{ w.app_whirlpool }}</small>{% endif %}
                                 </td>
                                 <td class="text-center">{{ w.real_beko }} / {{ w.cel_beko }}</td>
                                 <td>
                                     {% if w.proc_beko != None %}
                                     <div class="progress" style="height:18px;">
                                         <div class="progress-bar {% if w.proc_beko >= 100 %}bg-success{% elif w.proc_beko >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                                             style="width: {% if w.proc_beko > 100 %}100{% else %}{{ w.proc_beko }}{% endif %}%;">{{ w.proc_beko }}%</div>
+                                             style="width: {% if w.proc_beko > 100 %}100{% else %}{{ w.proc_beko|unlocalize }}{% endif %}%;">{{ w.proc_beko }}%</div>
                                     </div>
                                     {% else %}<span class="text-muted">—</span>{% endif %}
                                 </td>
@@ -160,7 +170,7 @@
                                     {% if w.proc_whirlpool != None %}
                                     <div class="progress" style="height:18px;">
                                         <div class="progress-bar {% if w.proc_whirlpool >= 100 %}bg-success{% elif w.proc_whirlpool >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                                             style="width: {% if w.proc_whirlpool > 100 %}100{% else %}{{ w.proc_whirlpool }}{% endif %}%;">{{ w.proc_whirlpool }}%</div>
+                                             style="width: {% if w.proc_whirlpool > 100 %}100{% else %}{{ w.proc_whirlpool|unlocalize }}{% endif %}%;">{{ w.proc_whirlpool }}%</div>
                                     </div>
                                     {% else %}<span class="text-muted">—</span>{% endif %}
                                 </td>

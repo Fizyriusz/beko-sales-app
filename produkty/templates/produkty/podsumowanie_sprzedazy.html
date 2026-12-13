@@ -1,4 +1,5 @@
 {% extends 'produkty/base.html' %}
+{% load l10n %}
 
 {% block title %}Podsumowanie Sprzedaży{% endblock %}
 
@@ -138,7 +139,7 @@
                 {% if postep_targetu.suma.proc_beko != None %}
                 <div class="progress" style="height:20px;">
                     <div class="progress-bar {% if postep_targetu.suma.proc_beko >= 100 %}bg-success{% elif postep_targetu.suma.proc_beko >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                         style="width: {% if postep_targetu.suma.proc_beko > 100 %}100{% else %}{{ postep_targetu.suma.proc_beko }}{% endif %}%;">
+                         style="width: {% if postep_targetu.suma.proc_beko > 100 %}100{% else %}{{ postep_targetu.suma.proc_beko|unlocalize }}{% endif %}%;">
                         {{ postep_targetu.suma.proc_beko }}%
                     </div>
                 </div>
@@ -152,7 +153,7 @@
                 {% if postep_targetu.suma.proc_whirlpool != None %}
                 <div class="progress" style="height:20px;">
                     <div class="progress-bar {% if postep_targetu.suma.proc_whirlpool >= 100 %}bg-success{% elif postep_targetu.suma.proc_whirlpool >= 70 %}bg-info{% else %}bg-warning{% endif %}"
-                         style="width: {% if postep_targetu.suma.proc_whirlpool > 100 %}100{% else %}{{ postep_targetu.suma.proc_whirlpool }}{% endif %}%;">
+                         style="width: {% if postep_targetu.suma.proc_whirlpool > 100 %}100{% else %}{{ postep_targetu.suma.proc_whirlpool|unlocalize }}{% endif %}%;">
                         {{ postep_targetu.suma.proc_whirlpool }}%
                     </div>
                 </div>

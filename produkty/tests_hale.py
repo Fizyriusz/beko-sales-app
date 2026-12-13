@@ -177,3 +177,45 @@ class HaleTargetyTestCase(TestCase):
         self.assertEqual(TargetHali.objects.count(), 0)
         self.assertEqual(Sprzedaz.objects.count(), 1)          # sprzedaz zostaje
         self.assertTrue(User.objects.filter(id=self.prac.id).exists())  # konto zostaje
+
+
+class RealizacjaZRozliczenTestCase(HaleTargetyTestCase):
+    """Oficjalne rozliczenia z maila maja pierwszenstwo przed sprzedaza z aplikacji."""
+
+    def test_miesiac_z_rozliczeniem_liczy_oficjalne_liczby(self):
+        from .models import RozliczenieMiesieczne
+        for m in (7, 8, 9):
+            TargetHali.objects.create(hala=self.hala, typ="MIESIAC", rok=2026, kwartal=3, miesiac=m,
+                                      cel_beko=120, cel_whirlpool=100)
+        self._sprzedaz(self.p_beko, date(2026, 7, 5), 54)
+        self._sprzedaz(self.p_whirl, date(2026, 7, 5), 21)
+        self._sprzedaz(self.p_beko, date(2026, 8, 5), 10)
+        RozliczenieMiesieczne.objects.create(user=self.prac, rok=2026, miesiac=7, target_beko=120,
+                                             target_wh=100, sprzedaz_beko=189, sprzedaz_wh=72)
+
+        r = self._realizacja()
+        postep = r.context["postep"]
+        lipiec, sierpien = postep["wiersze"][0], postep["wiersze"][1]
+        self.assertTrue(lipiec["oficjalne"])
+        self.assertEqual((lipiec["real_beko"], lipiec["real_whirlpool"]), (189, 72))
+        self.assertEqual((lipiec["app_beko"], lipiec["app_whirlpool"]), (54, 21))
+        self.assertFalse(sierpien["oficjalne"])
+        self.assertEqual(sierpien["real_beko"], 10)
+        self.assertEqual(postep["suma"]["real_beko"], 199)
+        self.assertContains(r, "oficjalnie")
+
+    def test_target_z_rozliczenia_gdy_brak_targetu_hali(self):
+        from .models import RozliczenieMiesieczne
+        RozliczenieMiesieczne.objects.create(user=self.prac, rok=2026, miesiac=7, target_beko=120,
+                                             target_wh=100, sprzedaz_beko=130, sprzedaz_wh=90)
+        lipiec = self._realizacja().context["postep"]["wiersze"][0]
+        self.assertEqual((lipiec["cel_beko"], lipiec["cel_whirlpool"]), (120, 100))
+        self.assertTrue(lipiec["ma_target"])
+
+    def test_pasek_postepu_ma_kropke_a_nie_przecinek(self):
+        TargetHali.objects.create(hala=self.hala, typ="MIESIAC", rok=2026, kwartal=3, miesiac=7,
+                                  cel_beko=120, cel_whirlpool=100)
+        self._sprzedaz(self.p_beko, date(2026, 7, 5), 54)  # 45.0%
+        html = self._realizacja().content.decode()
+        self.assertIn("width: 45.0%", html)
+        self.assertNotIn("width: 45,0%", html)

@@ -2377,14 +2377,29 @@ def _postep_kwartalu(hala, rok, kwartal):
     }
     target_kw = hala.targety.filter(rok=rok, kwartal=kwartal, miesiac__isnull=True).first()
 
+    # Oficjalne rozliczenia od koordynatora (wklejone z maila) maja pierwszenstwo
+    # przed sprzedaza wpisana w aplikacji - to one licza sie do wyplaty.
+    rozliczenia_mies = defaultdict(list)
+    for r in RozliczenieMiesieczne.objects.filter(user__in=pracownicy, rok=rok, miesiac__in=miesiace):
+        rozliczenia_mies[r.miesiac].append(r)
+
     wiersze = []
     suma_cel_b = suma_cel_w = suma_real_b = suma_real_w = 0
     for m in miesiace:
         data_od, data_do = _zakres_miesiaca(rok, m)
-        real_b, real_w = _sprzedaz_grup(data_od, data_do, pracownicy)
+        app_b, app_w = _sprzedaz_grup(data_od, data_do, pracownicy)
+        real_b, real_w = app_b, app_w
+        oficjalne = [r for r in rozliczenia_mies.get(m, []) if r.sprzedaz_beko is not None or r.sprzedaz_wh is not None]
+        if oficjalne:
+            real_b = sum(r.sprzedaz_beko or 0 for r in oficjalne)
+            real_w = sum(r.sprzedaz_wh or 0 for r in oficjalne)
         t = targety_mies.get(m)
         cel_b = t.cel_beko if t else 0
         cel_w = t.cel_whirlpool if t else 0
+        if t is None and oficjalne:
+            # Brak targetu ustawionego w aplikacji - bierzemy target z rozliczenia.
+            cel_b = sum(r.target_beko or 0 for r in oficjalne)
+            cel_w = sum(r.target_wh or 0 for r in oficjalne)
         wiersze.append({
             'miesiac': m,
             'nazwa': MIESIACE_PL[m],
@@ -2394,7 +2409,10 @@ def _postep_kwartalu(hala, rok, kwartal):
             'real_whirlpool': real_w,
             'proc_beko': _procent(real_b, cel_b),
             'proc_whirlpool': _procent(real_w, cel_w),
-            'ma_target': t is not None,
+            'ma_target': t is not None or bool(oficjalne),
+            'oficjalne': bool(oficjalne),
+            'app_beko': app_b,
+            'app_whirlpool': app_w,
         })
         suma_cel_b += cel_b
         suma_cel_w += cel_w
@@ -2423,6 +2441,7 @@ def _postep_kwartalu(hala, rok, kwartal):
             'brakuje_whirlpool': max(suma_cel_w - suma_real_w, 0),
         },
         'liczba_pracownikow': len(pracownicy),
+        'ma_oficjalne': any(w['oficjalne'] for w in wiersze),
     }
 
 
