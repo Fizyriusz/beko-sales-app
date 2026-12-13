@@ -1,0 +1,314 @@
+[
+  {
+    "nazwa": "TASK 1 - Chłodnictwo (FS+BI) WHIRLPOOL",
+    "opis": "Mix modeli WHIRLPOOL, grudzień 2026 (TERG).",
+    "typ": "KONKRETNE_MODELE",
+    "data_start": "2026-12-01",
+    "data_koniec": "2026-12-31",
+    "prog_1": 5,
+    "prog_1_premia": 300,
+    "prog_2": 8,
+    "prog_2_premia": 500,
+    "modele": [
+      "WHK26373XR6E",
+      "WHK26372XR5E",
+      "WHK26414XR7E",
+      "WHK26414XR8E"
+    ]
+  },
+  {
+    "nazwa": "TASK 2 - Kuchnia (BI) WHIRLPOOL i BEKO",
+    "opis": "Mix modeli WHIRLPOOL i BEKO, grudzień 2026 (TERG).",
+    "typ": "KONKRETNE_MODELE",
+    "data_start": "2026-12-01",
+    "data_koniec": "2026-12-31",
+    "prog_1": 7,
+    "prog_1_premia": 300,
+    "prog_2": 11,
+    "prog_2_premia": 500,
+    "modele": [
+      "AKZ9S 8260 FB",
+      "OMK58CU1SX",
+      "OMSK58CU1SB",
+      "WOI7L8HT1SBA",
+      "WLS7260NE",
+      "XBCBIM17600KSBS",
+      "XBCBIS17300KSB",
+      "XBCBISA17600KSBS",
+      "XBCBISA17600KSBSW"
+    ]
+  },
+  {
+    "nazwa": "TASK 3 - Zmywarki (FS+BI) WHIRLPOOL i BEKO",
+    "opis": "Mix modeli WHIRLPOOL i BEKO, grudzień 2026 (TERG).",
+    "typ": "KONKRETNE_MODELE",
+    "data_start": "2026-12-01",
+    "data_koniec": "2026-12-31",
+    "prog_1": 8,
+    "prog_1_premia": 300,
+    "prog_2": 12,
+    "prog_2_premia": 500,
+    "modele": [
+      "WH7ITB14B3N6LW",
+      "WIO30540PELGC",
+      "W8FHS61BS",
+      "WH8IA15AM3TUS0A",
+      "WH6IA10BS7L0",
+      "MEDIN3755A",
+      "BDIS38050A",
+      "BDFS26040XA",
+      "DVS05031SB"
+    ]
+  },
+  {
+    "nazwa": "TASK 4 - Pralki TL WHIRLPOOL i BEKO",
+    "opis": "Mix pralek TL WHIRLPOOL i BEKO, grudzień 2026 (TERG).",
+    "typ": "KONKRETNE_MODELE",
+    "data_start": "2026-12-01",
+    "data_koniec": "2026-12-31",
+    "prog_1": 6,
+    "prog_1_premia": 300,
+    "prog_2": 10,
+    "prog_2_premia": 500,
+    "modele": [
+      "TW622DBFCPL",
+      "TW6521DSSWAPL",
+      "TW721WSCVSWAPL",
+      "TW721DBSWPL",
+      "TW621DBFCPL",
+      "TW6521WSCVSWPL",
+      "TW6521DBSWPL",
+      "TB6521DAVESPL",
+      "TB721DAVESPL"
+    ]
+  },
+  {
+    "nazwa": "TASK 5 - SDA BEKO",
+    "opis": "40-49 pkt: stawki podstawowe, od 50 pkt: stawki ekstra. Min. 5 ekspresów z listy: gwarantowana stawka podstawowa za te ekspresy. Grudzień 2026 (TERG).",
+    "typ": "SDA_PUNKTY",
+    "data_start": "2026-12-01",
+    "data_koniec": "2026-12-31",
+    "sda_prog_podstawowy": 40,
+    "sda_prog_ekstra": 50,
+    "sda_min_ekspresow": 5,
+    "ekspresy_gwarancja": [
+      "CEG8564X",
+      "CEG8564B",
+      "CEG7348DX",
+      "CEG7348X"
+    ],
+    "sda_grupy_towarowe": "",
+    "sda_tabela": [
+      {
+        "model": "CED7524X",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "CEG5304B",
+        "punkty": 2,
+        "stawka_podstawowa": 25,
+        "stawka_ekstra": 25
+      },
+      {
+        "model": "CEG6604B",
+        "punkty": 2,
+        "stawka_podstawowa": 30,
+        "stawka_ekstra": 50
+      },
+      {
+        "model": "CEG7348B",
+        "punkty": 3,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "CEG7348X",
+        "punkty": 3,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "CEG8564B",
+        "punkty": 3,
+        "stawka_podstawowa": 50,
+        "stawka_ekstra": 75
+      },
+      {
+        "model": "CEG8564X",
+        "punkty": 3,
+        "stawka_podstawowa": 50,
+        "stawka_ekstra": 75
+      },
+      {
+        "model": "CEP4402B",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "CEP5302B",
+        "punkty": 2,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "CEP5304X",
+        "punkty": 2,
+        "stawka_podstawowa": 15,
+        "stawka_ekstra": 15
+      },
+      {
+        "model": "CEP5464DX",
+        "punkty": 2,
+        "stawka_podstawowa": 15,
+        "stawka_ekstra": 15
+      },
+      {
+        "model": "CFM7355DX",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "CFM8518I",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "FRL3374B",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "FRL5388B",
+        "punkty": 1,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "SIM5124M",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 25
+      },
+      {
+        "model": "SIM8130P",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 25
+      },
+      {
+        "model": "SPA9230C",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 25
+      },
+      {
+        "model": "SPA9532N",
+        "punkty": 1,
+        "stawka_podstawowa": 15,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "VCC34801AW",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VCC54602AG",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VCC61605AF",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VCO32804AW",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VCW70340W",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VRR94314VW",
+        "punkty": 2,
+        "stawka_podstawowa": 30,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "VRT54621VG",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VRT61818VW",
+        "punkty": 2,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VRT66421VC",
+        "punkty": 2,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VRT74625VB",
+        "punkty": 2,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 10
+      },
+      {
+        "model": "VRT84225VI",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VRT84625VB",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VRT86325VI",
+        "punkty": 2,
+        "stawka_podstawowa": 20,
+        "stawka_ekstra": 20
+      },
+      {
+        "model": "VRT95929VI",
+        "punkty": 2,
+        "stawka_podstawowa": 30,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "VRT96425VD",
+        "punkty": 3,
+        "stawka_podstawowa": 30,
+        "stawka_ekstra": 30
+      },
+      {
+        "model": "WKM7322DX",
+        "punkty": 1,
+        "stawka_podstawowa": 10,
+        "stawka_ekstra": 15
+      }
+    ]
+  }
+]

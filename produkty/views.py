@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Produkt, Sprzedaz, Zadanie, Ekspozycja, GrupaProduktowa, Marka, KlientCounter, DzienPracy, GrafikPracy, PunktChecklisty, OdpowiedzChecklisty, TopGroup, TopSubGroup, TopListEntry, Alejka, MiejsceProduktu, ObiektMapy, Hala, TargetHali, \
 GRUPA_BEKO_MARKI, GRUPA_WHIRLPOOL_MARKI
-from . import zadania_logika
+from . import zadania_json, zadania_logika
 from .models import ZestawSprzedazy
 from .forms import ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
 import openpyxl
@@ -889,104 +889,76 @@ def _wybrane_produkty(request, domyslne):
 
 @login_required
 def zadanie_dodaj(request):
-    """Widok do dodawania nowego zadania"""
-    import json
-    from datetime import datetime
-    
-    if request.method == 'POST':
-        json_data = request.POST.get('zadanie_json')
-        if json_data and json_data.strip():
-            try:
-                dane = json.loads(json_data)
-                
-                # Obsługa zarówno pojedynczego obiektu, jak i listy zadań
-                if isinstance(dane, list):
-                    zadania_dane = dane
-                else:
-                    zadania_dane = [dane]
-
-                last_redirect_date = None
-                
-                for item in zadania_dane:
-                    nazwa = item.get('nazwa', 'Zadanie z JSON')
-                    opis = item.get('opis', '')
-                    data_start = item.get('data_start')
-                    data_koniec = item.get('data_koniec')
-                    target = item.get('target', 'ilosc')
-                    prog_1 = item.get('prog_1')
-                    prog_1_premia = item.get('prog_1_premia')
-                    prog_2 = item.get('prog_2')
-                    prog_2_premia = item.get('prog_2_premia')
-                    typ = item.get('typ', 'KONKRETNE_MODELE')
-                    mnoznik_mix = item.get('mnoznik_mix')
-                    prog_mix = item.get('prog_mix')
-                    modele = item.get('modele', [])
-
-                    zadanie = Zadanie.objects.create(
-                        nazwa=nazwa, opis=opis,
-                        data_start=data_start, data_koniec=data_koniec,
-                        target=target,
-                        prog_1=prog_1, prog_1_premia=prog_1_premia,
-                        prog_2=prog_2, prog_2_premia=prog_2_premia,
-                        typ=typ, mnoznik_mix=mnoznik_mix, prog_mix=prog_mix
-                    )
-
-                    for model in modele:
-                        produkt, _ = Produkt.objects.get_or_create(
-                            model=model.strip().upper(),
-                            defaults={'stawka': 0, 'grupa_towarowa': 'NIEZNANA', 'marka': 'Nieznana'}
-                        )
-                        zadanie.produkty.add(produkt)
-                    
-                    if data_start:
-                        try:
-                            last_redirect_date = datetime.strptime(data_start, '%Y-%m-%d')
-                        except ValueError:
-                            pass
-                
-                if last_redirect_date:
-                    return redirect('produkty:zadania_view', year=last_redirect_date.year, month=last_redirect_date.month)
-                return redirect('produkty:zadania_management')
-            except json.JSONDecodeError as e:
-                logger.error(f"Błąd parsowania JSON dla zadania: {e}")
-                form = ZadanieForm(request.POST)
-                form.add_error(None, "Nieprawidłowy format JSON. Popraw błędy i spróbuj ponownie.")
-            except Exception as e:
-                logger.error(f"Błąd podczas tworzenia zadania z JSON: {e}")
-                form = ZadanieForm(request.POST)
-                form.add_error(None, f"Błąd bazy danych podczas dodawania zadania: {e}")
+    """Widok do dodawania nowego zadania (recznie albo z JSON)."""
+    json_tekst = ''
+    json_bledy = []
+    if request.method == 'POST' and 'zadanie_json' in request.POST:
+        json_tekst = request.POST.get('zadanie_json', '')
+        form = ZadanieForm()
+        try:
+            wyniki = zadania_json.importuj(json_tekst, lambda f: _zapisz_zadanie_z_formularza(request, f))
+        except zadania_json.BladImportu as e:
+            json_bledy = e.bledy
         else:
-            form = ZadanieForm(request.POST)
-            if form.is_valid():
-                zadanie = _zapisz_zadanie_z_formularza(request, form)
-                try:
-                    return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
-                except Exception:
-                    return redirect('produkty:zadania_management')
+            _komunikat_importu(request, wyniki)
+            pierwsze = wyniki[0][0]
+            return redirect('produkty:zadania_view', year=pierwsze.data_start.year, month=pierwsze.data_start.month)
+    elif request.method == 'POST':
+        form = ZadanieForm(request.POST)
+        if form.is_valid():
+            zadanie = _zapisz_zadanie_z_formularza(request, form)
+            return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
     else:
         form = ZadanieForm()
-    
+
     return render(request, 'produkty/zadanie_form.html', {
         'form': form,
         'produkty_lista': _produkty_do_wyboru(),
         'selected_products_pks': _wybrane_produkty(request, []),
+        'json_tekst': json_tekst,
+        'json_bledy': json_bledy,
     })
+
+
+def _komunikat_importu(request, wyniki):
+    utworzone = [z.nazwa for z, stan in wyniki if stan == 'utworzone']
+    zaktualizowane = [z.nazwa for z, stan in wyniki if stan == 'zaktualizowane']
+    if utworzone:
+        messages.success(request, f"Dodano zadania ({len(utworzone)}): " + ", ".join(utworzone))
+    if zaktualizowane:
+        messages.info(request, f"Zaktualizowano istniejące zadania ({len(zaktualizowane)}): " + ", ".join(zaktualizowane))
+
 
 @login_required
 def zadanie_edytuj(request, zadanie_id):
-    """Widok do edycji istniejącego zadania"""
+    """Widok do edycji istniejącego zadania (formularzem albo przez JSON)."""
     zadanie = get_object_or_404(Zadanie, id=zadanie_id)
-    
-    if request.method == 'POST':
+    json_tekst = None
+    json_bledy = []
+
+    if request.method == 'POST' and 'zadanie_json' in request.POST:
+        json_tekst = request.POST.get('zadanie_json', '')
+        form = ZadanieForm(instance=zadanie)
+        try:
+            wyniki = zadania_json.importuj(
+                json_tekst, lambda f: _zapisz_zadanie_z_formularza(request, f), instancja=zadanie
+            )
+        except zadania_json.BladImportu as e:
+            json_bledy = e.bledy
+        else:
+            _komunikat_importu(request, wyniki)
+            zadanie = wyniki[0][0]
+            return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
+    elif request.method == 'POST':
         form = ZadanieForm(request.POST, instance=zadanie)
         if form.is_valid():
             zadanie = _zapisz_zadanie_z_formularza(request, form)
-            try:
-                return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
-            except Exception:
-                return redirect('produkty:zadania_management')
+            return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
     else:
         form = ZadanieForm(instance=zadanie)
+
+    if json_tekst is None:
+        json_tekst = zadania_json.jako_tekst(zadania_json.zadanie_do_json(zadanie))
 
     selected_products_pks = _wybrane_produkty(
         request, zadanie.produkty.values_list('pk', flat=True)
@@ -997,7 +969,38 @@ def zadanie_edytuj(request, zadanie_id):
         'zadanie': zadanie,
         'produkty_lista': _produkty_do_wyboru(),
         'selected_products_pks': selected_products_pks,
+        'json_tekst': json_tekst,
+        'json_bledy': json_bledy,
     })
+
+
+@login_required
+def zadanie_json(request, zadanie_id):
+    """Podglad JSON jednego zadania (do skopiowania, np. na kolejny miesiac)."""
+    zadanie = get_object_or_404(Zadanie, id=zadanie_id)
+    return render(request, 'produkty/zadania_json.html', {
+        'tytul': f"JSON zadania: {zadanie.nazwa}",
+        'json_tekst': zadania_json.jako_tekst(zadania_json.zadanie_do_json(zadanie)),
+        'powrot_rok': zadanie.data_start.year,
+        'powrot_miesiac': zadanie.data_start.month,
+    })
+
+
+@login_required
+def zadania_json_miesiac(request, year, month):
+    """JSON wszystkich zadan miesiaca (lista) - mozna go wkleic jako import."""
+    from datetime import date
+    import calendar as _cal
+    poczatek = date(year, month, 1)
+    koniec = date(year, month, _cal.monthrange(year, month)[1])
+    zadania = Zadanie.objects.filter(data_start__lte=koniec, data_koniec__gte=poczatek).order_by('data_start', 'nazwa')
+    return render(request, 'produkty/zadania_json.html', {
+        'tytul': f"JSON zadań: {month:02d}.{year}",
+        'json_tekst': zadania_json.jako_tekst([zadania_json.zadanie_do_json(z) for z in zadania]),
+        'powrot_rok': year,
+        'powrot_miesiac': month,
+    })
+
 
 @login_required
 def zadanie_usun(request, zadanie_id):
