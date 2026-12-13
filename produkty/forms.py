@@ -7,7 +7,8 @@ class ZadanieForm(forms.ModelForm):
         fields = [
             'nazwa', 'opis', 'produkty', 'data_start', 'data_koniec',
             'target', 'prog_1', 'prog_1_premia', 'prog_2', 'prog_2_premia',
-            'mnoznik_mix', 'prog_mix', 'typ'
+            'mnoznik_mix', 'prog_mix', 'typ',
+            'sda_prog_podstawowy', 'sda_prog_ekstra', 'sda_min_ekspresow', 'sda_grupy_towarowe',
         ]
         widgets = {
             'nazwa': forms.TextInput(attrs={'class': 'form-control'}),
@@ -23,6 +24,10 @@ class ZadanieForm(forms.ModelForm):
             'mnoznik_mix': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'prog_mix': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
             'typ': forms.Select(attrs={'class': 'form-select', 'id': 'id_typ'}),
+            'sda_prog_podstawowy': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'sda_prog_ekstra': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'sda_min_ekspresow': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'sda_grupy_towarowe': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'np. SDA, EKSPRESY, ODKURZACZE'}),
         }
         labels = {
             'nazwa': 'Nazwa zadania',
@@ -44,12 +49,31 @@ class ZadanieForm(forms.ModelForm):
             'mnoznik_mix': 'Np. 1.5 = stawka podniesiona o 50% po przekroczeniu progu mix.',
         }
 
+    # Pola spoza modelu - tabela SDA wklejana z maila.
+    tabela_sda = forms.CharField(
+        required=False, label='Tabela SDA (wklej z maila)',
+        widget=forms.Textarea(attrs={'class': 'form-control font-monospace', 'rows': 8,
+                                     'placeholder': 'MODEL  INDEKS  PUNKTY  STAWKA PODST.  STAWKA EKSTRA\nCEG8564X  2126035  3  50  75'}),
+        help_text='Skopiuj z maila całą tabelę (model, indeks, punkty, stawka podstawowa, stawka ekstra). '
+                  'Kolumna indeksu może być pusta. Brakujące produkty zostaną dodane.',
+    )
+    ekspresy_gwarancja = forms.CharField(
+        required=False, label='Ekspresy z gwarancją stawki podstawowej',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'CEG8564X, CEG8564B, CEG7348DX, CEG7348X'}),
+        help_text='Modele po przecinku. Po sprzedaży min. tylu sztuk (pole wyżej) dostajesz za nie stawkę podstawową.',
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Zadania zapisane przed wprowadzeniem typow moga miec pusty typ -
         # podstawiamy sensowna wartosc, zeby edycja nie wysypywala walidacji.
         if not self.initial.get('typ') and not self.data.get('typ'):
             self.initial['typ'] = Zadanie.Typ.KONKRETNE_MODELE
+        if self.instance.pk and self.instance.typ == Zadanie.Typ.SDA_PUNKTY:
+            from .zadania_logika import ekspresy_jako_tekst, tabela_sda_jako_tekst
+            self.initial.setdefault('tabela_sda', tabela_sda_jako_tekst(self.instance))
+            self.initial.setdefault('ekspresy_gwarancja', ekspresy_jako_tekst(self.instance))
+        self.pozycje_sda = None
 
     def clean(self):
         cleaned_data = super().clean()
@@ -75,6 +99,22 @@ class ZadanieForm(forms.ModelForm):
         elif typ == Zadanie.Typ.KONKRETNE_MODELE:
             if cleaned_data.get('prog_1') is None:
                 self.add_error('prog_1', "Zadanie typu 'Konkretne modele' wymaga podania progu.")
+        elif typ == Zadanie.Typ.ZESTAW:
+            if cleaned_data.get('prog_1') is None:
+                self.add_error('prog_1', "Zadanie zestawowe wymaga podania progu 1 (liczba zestawów).")
+        elif typ == Zadanie.Typ.SDA_PUNKTY:
+            from .zadania_logika import parsuj_liste_modeli, parsuj_tabele_sda
+            if cleaned_data.get('sda_prog_podstawowy') is None:
+                self.add_error('sda_prog_podstawowy', "Podaj, od ilu punktów są stawki podstawowe (np. 40).")
+            if cleaned_data.get('sda_prog_ekstra') is None:
+                self.add_error('sda_prog_ekstra', "Podaj, od ilu punktów są stawki ekstra (np. 50).")
+            pozycje, bledy = parsuj_tabele_sda(cleaned_data.get('tabela_sda'))
+            for blad in bledy:
+                self.add_error('tabela_sda', blad)
+            if not pozycje and not bledy:
+                self.add_error('tabela_sda', "Wklej tabelę SDA z maila (model, punkty, stawki).")
+            self.pozycje_sda = pozycje
+            self.ekspresy_lista = parsuj_liste_modeli(cleaned_data.get('ekspresy_gwarancja'))
 
         return cleaned_data
 

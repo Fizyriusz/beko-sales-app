@@ -70,13 +70,25 @@ document.addEventListener('DOMContentLoaded', function() {
     const sekcjaProgi = document.getElementById('sekcja-progi');
     const sekcjaMix = document.getElementById('sekcja-mix');
     const poleMnoznik = document.getElementById('pole-mnoznik');
+    const sekcjaSda = document.getElementById('sekcja-sda');
+    const sekcjaProdukty = document.getElementById('sekcja-produkty');
+    const infoZestaw = document.getElementById('info-zestaw');
+    const progiJednostka = document.getElementById('progi-jednostka');
 
     function przelaczSekcje() {
         if (!typSelect) return;
         const typ = typSelect.value;
-        const pokazProgi = typ !== 'MIX_MNOZNIK';
+        const sda = typ === 'SDA_PUNKTY';
+        const zestaw = typ === 'ZESTAW';
+        const pokazProgi = typ !== 'MIX_MNOZNIK' && !sda;
         const pokazMix = typ === 'MIX_MNOZNIK' || typ === 'MIX_PROWIZJA';
         const pokazMnoznik = typ === 'MIX_MNOZNIK';
+
+        // SDA ma wlasna tabele modeli (wklejana z maila), wiec wybierak produktow jest zbedny.
+        if (sekcjaSda) sekcjaSda.style.display = sda ? '' : 'none';
+        if (sekcjaProdukty) sekcjaProdukty.style.display = sda ? 'none' : '';
+        if (infoZestaw) infoZestaw.style.display = zestaw ? '' : 'none';
+        if (progiJednostka) progiJednostka.textContent = zestaw ? '(progi liczone w zestawach)' : '';
 
         if (sekcjaProgi) sekcjaProgi.style.display = pokazProgi ? '' : 'none';
         if (sekcjaMix) sekcjaMix.style.display = pokazMix ? '' : 'none';

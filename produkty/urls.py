@@ -53,6 +53,8 @@ urlpatterns = [
     path('zadania/edytuj/<int:zadanie_id>/', views.zadanie_edytuj, name='edytuj_zadanie'),
     path('zadania/usun/<int:zadanie_id>/', views.zadanie_usun, name='usun_zadanie'),
     path('zadania/<int:zadanie_id>/', views.szczegoly_zadania, name='szczegoly_zadania'),
+    path('zadania/<int:zadanie_id>/zestaw/dodaj/', views.zestaw_dodaj, name='zestaw_dodaj'),
+    path('zadania/zestaw/<int:zestaw_id>/usun/', views.zestaw_usun, name='zestaw_usun'),
 
     path('ekspozycja/<int:grupa_id>/', views.ekspozycja_form, name='ekspozycja_form'),
     path('ekspozycja-summary/', views.ekspozycja_summary, name='ekspozycja_summary'),

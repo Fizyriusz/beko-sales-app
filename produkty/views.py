@@ -2,6 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Produkt, Sprzedaz, Zadanie, Ekspozycja, GrupaProduktowa, Marka, KlientCounter, DzienPracy, GrafikPracy, PunktChecklisty, OdpowiedzChecklisty, TopGroup, TopSubGroup, TopListEntry, Alejka, MiejsceProduktu, ObiektMapy, Hala, TargetHali, \
 GRUPA_BEKO_MARKI, GRUPA_WHIRLPOOL_MARKI
+from . import zadania_logika
+from .models import ZestawSprzedazy
 from .forms import ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
 import openpyxl
 from openpyxl.utils.exceptions import InvalidFileException
@@ -265,6 +267,7 @@ def sprzedaz(request):
                     zatwierdzone_modele.append(model)
 
             _zapisz_sprzedaz_i_zadania(zatwierdzone_modele, data_sprzedazy, nowe_modele_marki, user=request.user)
+            zadania_logika.zapisz_zestawy_z_formularza(request.POST, data_sprzedazy, user=request.user)
             return redirect('produkty:sprzedaz_sukces')
 
         data_sprzedazy = request.POST.get('data_sprzedazy')
@@ -299,17 +302,28 @@ def sprzedaz(request):
                 'data_sprzedazy': data_sprzedazy,
                 'zatwierdzone_modele': zatwierdzone_modele,
                 'marki': marki,
+                # Zestawy podane w pierwszym kroku przechodza dalej jako ukryte pola.
+                'zestawy_pola': [(k, v) for k, v in request.POST.items() if k.startswith('zestaw_')],
             }
             return render(request, 'produkty/sprzedaz_sugestie.html', context)
 
         _zapisz_sprzedaz_i_zadania(zatwierdzone_modele, data_sprzedazy, user=request.user)
+        zadania_logika.zapisz_zestawy_z_formularza(request.POST, data_sprzedazy, user=request.user)
         return redirect('produkty:sprzedaz_sukces')
 
     prefilled_model = request.GET.get('model', '')
     today_str = timezone.now().date().strftime('%Y-%m-%d')
+    # Zadania zestawowe z ostatnich miesiecy - formularz pokazuje pytanie o zestaw
+    # tylko dla zadan aktywnych w wybranym dniu (sprawdza to JS po zmianie daty).
+    od_kiedy = timezone.now().date() - timedelta(days=90)
+    zadania_zestawowe = [
+        {'id': z.id, 'nazwa': z.nazwa, 'start': z.data_start.isoformat(), 'koniec': z.data_koniec.isoformat()}
+        for z in Zadanie.objects.filter(typ=Zadanie.Typ.ZESTAW, data_koniec__gte=od_kiedy).order_by('nazwa')
+    ]
     context = {
         'prefilled_model': prefilled_model,
         'today': today_str,
+        'zadania_zestawowe': zadania_zestawowe,
     }
     return render(request, 'produkty/sprzedaz.html', context)
 
@@ -416,49 +430,26 @@ def podsumowanie_sprzedazy(request):
         ).prefetch_related('produkty')
 
         for task in tasks:
-            sales_in_task = Sprzedaz.objects.filter(
-                produkt__in=task.produkty.all(),
-                data_sprzedazy__range=(task.data_start, task.data_koniec)
-            )
-            total_sold = sales_in_task.aggregate(suma=Sum('liczba_sztuk'))['suma'] or 0
-
-            premia = Decimal("0.00")
-            bonus_mnoznik = Decimal("0.00")
-            prog_osiagniety = None
-            wykonane = False
-
-            if task.typ == Zadanie.Typ.MIX_MNOZNIK:
-                # Bonus tego typu jest juz zapisany przy kazdej sprzedazy (pole prowizja).
-                bonus_mnoznik = sales_in_task.aggregate(s=Sum('prowizja'))['s'] or Decimal("0.00")
-                if task.prog_mix:
-                    wykonane = total_sold >= task.prog_mix
-                    if wykonane:
-                        prog_osiagniety = task.prog_mix
-            else:
-                if task.prog_2 and total_sold >= task.prog_2:
-                    premia = task.prog_2_premia or Decimal("0.00")
-                    prog_osiagniety = task.prog_2
-                    wykonane = True
-                elif task.prog_1 and total_sold >= task.prog_1:
-                    premia = task.prog_1_premia or Decimal("0.00")
-                    prog_osiagniety = task.prog_1
-                    wykonane = True
-
+            w = zadania_logika.wynik_zadania(task)
+            premia = w['premia']
+            bonus_mnoznik = w['bonus_mnoznik']
             premie_progowe += premia
 
             task_rewards.append({
                 'id': task.id,
                 'nazwa': task.nazwa,
                 'typ': task.get_typ_display(),
-                'sprzedane': total_sold,
-                'prog_1': task.prog_1,
-                'prog_2': task.prog_2,
+                'sprzedane': w['wynik'],
+                'jednostka': w['jednostka'],
+                'prog_1': w['prog_1'],
+                'prog_2': w['prog_2'],
                 'prog_mix': task.prog_mix,
-                'prog_osiagniety': prog_osiagniety,
+                'prog_osiagniety': w['prog_osiagniety'],
                 'premia': premia,
                 'bonus_mnoznik': bonus_mnoznik,
                 'zarobek': premia + bonus_mnoznik,
-                'wykonane': wykonane,
+                'wykonane': w['wykonane'],
+                'sda': w['sda'],
                 'data_start': task.data_start,
                 'data_koniec': task.data_koniec,
             })
@@ -857,6 +848,23 @@ def zadania_view(request, year, month):
     return render(request, 'produkty/zadania.html', context)
 
 
+def _zapisz_zadanie_z_formularza(request, form):
+    """Zapis zadania; dla SDA dodatkowo zapisuje tabele punktow i stawek."""
+    zadanie = form.save()
+    if zadanie.typ == Zadanie.Typ.SDA_PUNKTY and form.pozycje_sda is not None:
+        ze_stawka = zadania_logika.zapisz_pozycje_sda(
+            zadanie, form.pozycje_sda, getattr(form, 'ekspresy_lista', [])
+        )
+        if ze_stawka:
+            messages.warning(
+                request,
+                "Te modele SDA mają w liście produktów stawkę większą od 0, więc ich prowizja "
+                "może liczyć się podwójnie (stawka produktu + zadanie SDA): " + ", ".join(ze_stawka)
+                + ". Jeśli za SDA płacą tylko stawki z zadania, ustaw im stawkę 0 w liście produktów.",
+            )
+    return zadanie
+
+
 def _produkty_do_wyboru():
     """Lekka lista produktow do wybieraka w formularzu zadania (tylko id i model)."""
     return list(Produkt.objects.only('id', 'model').order_by('model'))
@@ -950,7 +958,7 @@ def zadanie_dodaj(request):
         else:
             form = ZadanieForm(request.POST)
             if form.is_valid():
-                zadanie = form.save()
+                zadanie = _zapisz_zadanie_z_formularza(request, form)
                 try:
                     return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
                 except Exception:
@@ -972,7 +980,7 @@ def zadanie_edytuj(request, zadanie_id):
     if request.method == 'POST':
         form = ZadanieForm(request.POST, instance=zadanie)
         if form.is_valid():
-            zadanie = form.save()
+            zadanie = _zapisz_zadanie_z_formularza(request, form)
             try:
                 return redirect('produkty:zadania_view', year=zadanie.data_start.year, month=zadanie.data_start.month)
             except Exception:
@@ -1014,14 +1022,25 @@ def szczegoly_zadania(request, zadanie_id):
         data_sprzedazy__range=(zadanie.data_start, zadanie.data_koniec)
     )
 
-    postep = sprzedaz_w_okresie.aggregate(suma=Sum('liczba_sztuk'))['suma'] or 0
-    prog_1_status = False
-    if zadanie.prog_1 and postep >= zadanie.prog_1:
-        prog_1_status = True
+    wynik = zadania_logika.wynik_zadania(zadanie)
+    postep = wynik['wynik']
+    prog_1_status = bool(wynik['prog_1'] and postep >= wynik['prog_1'])
+    prog_2_status = bool(wynik['prog_2'] and postep >= wynik['prog_2'])
 
-    prog_2_status = False
-    if zadanie.prog_2 and postep >= zadanie.prog_2:
-        prog_2_status = True
+    # Zadanie zestawowe: lista wpisanych zestawow (z mozliwoscia usuniecia).
+    zestawy = []
+    if zadanie.typ == Zadanie.Typ.ZESTAW:
+        zestawy = list(zadanie.zestawy.select_related('user').all())
+
+    # Zadanie SDA: tabela modeli z punktami, stawkami i sprzedanymi sztukami.
+    pozycje_sda = []
+    if zadanie.typ == Zadanie.Typ.SDA_PUNKTY:
+        sztuki_sda = dict(
+            sprzedaz_w_okresie.values_list('produkt').annotate(s=Sum('liczba_sztuk'))
+        )
+        for poz in zadanie.pozycje_sda.select_related('produkt'):
+            n = sztuki_sda.get(poz.produkt_id, 0)
+            pozycje_sda.append({'poz': poz, 'sztuki': n, 'punkty': n * poz.punkty})
 
     sprzedane_modele = sprzedaz_w_okresie.values('produkt__model', 'produkt__marka').annotate(
         ilosc=Sum('liczba_sztuk')
@@ -1072,9 +1091,44 @@ def szczegoly_zadania(request, zadanie_id):
         'analiza_dane': analiza_dane,
         'selected_days': days_int,
         'ma_sprzedaz_historyczna': ma_sprzedaz_historyczna,
+        'wynik': wynik,
+        'zestawy': zestawy,
+        'pozycje_sda': pozycje_sda,
+        'dzisiaj': timezone.now().date().isoformat(),
     }
 
     return render(request, 'produkty/szczegoly_zadania.html', context)
+
+
+@login_required
+def zestaw_dodaj(request, zadanie_id):
+    """Reczne dopisanie zestawow do zadania zestawowego (np. za wczesniejszy dzien)."""
+    zadanie = get_object_or_404(Zadanie, id=zadanie_id, typ=Zadanie.Typ.ZESTAW)
+    if request.method == 'POST':
+        try:
+            dzien = datetime.strptime(request.POST.get('data', ''), '%Y-%m-%d').date()
+            liczba = int(request.POST.get('liczba', ''))
+        except ValueError:
+            messages.error(request, "Podaj poprawną datę i liczbę zestawów.")
+            return redirect('produkty:szczegoly_zadania', zadanie_id=zadanie.id)
+        if liczba <= 0:
+            messages.error(request, "Liczba zestawów musi być większa od 0.")
+        elif not (zadanie.data_start <= dzien <= zadanie.data_koniec):
+            messages.error(request, f"Data musi być w okresie zadania ({zadanie.data_start} – {zadanie.data_koniec}).")
+        else:
+            ZestawSprzedazy.objects.create(zadanie=zadanie, data=dzien, liczba=liczba, user=request.user)
+            messages.success(request, f"Dodano {liczba} zest. z dnia {dzien}.")
+    return redirect('produkty:szczegoly_zadania', zadanie_id=zadanie.id)
+
+
+@login_required
+def zestaw_usun(request, zestaw_id):
+    zestaw = get_object_or_404(ZestawSprzedazy, id=zestaw_id)
+    zadanie_id = zestaw.zadanie_id
+    if request.method == 'POST':
+        zestaw.delete()
+        messages.success(request, "Usunięto wpis zestawu.")
+    return redirect('produkty:szczegoly_zadania', zadanie_id=zadanie_id)
 
 @login_required
 def otwarcie_dnia(request):
@@ -1442,7 +1496,12 @@ def delete_sales_for_day(request):
 
                 sales_to_delete.delete()
 
+                # Zestawy z tego dnia tez znikaja - inaczej zostalyby bez sprzedazy.
+                zestawy_usuniete, _ = ZestawSprzedazy.objects.filter(data=date_to_delete).delete()
+
                 message = f'Pomyślnie usunięto {count} rekordów sprzedaży z dnia {date_to_delete}.'
+                if zestawy_usuniete:
+                    message += f' Usunięto też {zestawy_usuniete} wpisów zestawów.'
 
             except ValueError:
 

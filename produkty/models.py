@@ -18,6 +18,8 @@ class Zadanie(models.Model):
         MIX_PROWIZJA = "MIX_PROWIZJA", "Mix prowizja"
         MIX_MNOZNIK = "MIX_MNOZNIK", "Mix mnożnik"
         KONKRETNE_MODELE = "KONKRETNE_MODELE", "Konkretne modele"
+        ZESTAW = "ZESTAW", "Zestawy (np. piekarnik + płyta)"
+        SDA_PUNKTY = "SDA_PUNKTY", "SDA - punkty i stawki"
 
     nazwa = models.CharField(max_length=255)
     opis = models.TextField(blank=True)
@@ -37,9 +39,68 @@ class Zadanie(models.Model):
         default=Typ.KONKRETNE_MODELE,
         blank=True
     )
+    # Pola zadania SDA (drobne AGD): punkty za model, stawki podstawowe i ekstra.
+    sda_prog_podstawowy = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="SDA: punkty dla stawek podstawowych",
+        help_text="Np. 40 - od tylu punktów obowiązują stawki podstawowe.",
+    )
+    sda_prog_ekstra = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="SDA: punkty dla stawek ekstra",
+        help_text="Np. 50 - od tylu punktów obowiązują stawki ekstra.",
+    )
+    sda_min_ekspresow = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="SDA: min. ekspresów dla gwarancji",
+        help_text="Np. 5 - przy tylu ekspresach z listy gwarancji dostajesz za nie stawkę podstawową, nawet poniżej progu punktów.",
+    )
+    sda_grupy_towarowe = models.CharField(
+        max_length=255, blank=True, default='', verbose_name="SDA: grupy towarowe liczone za 1 pkt",
+        help_text="Opcjonalnie, po przecinku. Produkty BEKO z tych grup, których nie ma w tabeli, liczą się za 1 pkt (bez stawki).",
+    )
 
     def __str__(self):
         return f"{self.nazwa} ({self.data_start} - {self.data_koniec})"
+
+
+class PozycjaSDA(models.Model):
+    """Model w zadaniu SDA: ile punktow daje i jakie ma stawki."""
+    zadanie = models.ForeignKey(Zadanie, on_delete=models.CASCADE, related_name='pozycje_sda')
+    produkt = models.ForeignKey('Produkt', on_delete=models.CASCADE, related_name='pozycje_sda')
+    punkty = models.PositiveSmallIntegerField(default=1)
+    stawka_podstawowa = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    stawka_ekstra = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    ekspres_gwarancja = models.BooleanField(
+        default=False, help_text="Model z listy ekspresów, za które jest gwarancja stawki podstawowej.",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['zadanie', 'produkt'], name='unikalna_pozycja_sda'),
+        ]
+        ordering = ['produkt__model']
+
+    def __str__(self):
+        return f"{self.zadanie.nazwa}: {self.produkt.model} ({self.punkty} pkt)"
+
+
+class ZestawSprzedazy(models.Model):
+    """Liczba zestawow sprzedanych w danym dniu w ramach zadania zestawowego.
+
+    Aplikacja nie zna numerow zamowien, wiec liczbe zestawow podaje sprzedawca
+    przy rejestracji sprzedazy (albo recznie w szczegolach zadania).
+    """
+    zadanie = models.ForeignKey(Zadanie, on_delete=models.CASCADE, related_name='zestawy')
+    data = models.DateField()
+    liczba = models.PositiveIntegerField(default=1)
+    user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='zestawy',
+    )
+    utworzono = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data', '-id']
+
+    def __str__(self):
+        return f"{self.zadanie.nazwa}: {self.liczba} zest. ({self.data})"
 
 
 class Sprzedaz(models.Model):
@@ -375,4 +436,4 @@ class TargetHali(models.Model):
     def __str__(self):
         if self.miesiac:
             return f"{self.hala.nazwa} {self.rok}-{self.miesiac:02d}: B{self.cel_beko}/W{self.cel_whirlpool}"
-        return f"{self.hala.nazwa} {self.rok} Q{self.kwartal}: B{self.cel_beko}/W{self.cel_whirlpool}"
+        return f"{self.hala.nazwa} {self.rok} Q{self.kwartal}: B{self.cel_beko}/W{self.cel_whirlpool}"

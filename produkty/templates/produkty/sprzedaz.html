@@ -15,10 +15,83 @@
             <label for="modele_sprzedazy">Modele sprzedane (każdy model w nowej linii):</label>
             <textarea id="modele_sprzedazy" name="modele_sprzedazy" rows="10" cols="50" required>{% if prefilled_model %}{{ prefilled_model }}{% endif %}</textarea>
         </div>
+        <!-- Pytanie o zestaw: pokazuje sie tylko, gdy w wybranym dniu trwa zadanie zestawowe. -->
+        <div id="zestawy-sekcja" class="border rounded p-3 mb-3" style="display:none;">
+            <p class="fw-bold mb-2">Zadania zestawowe w tym dniu</p>
+            <div id="zestawy-lista"></div>
+        </div>
         <button type="submit" class="btn btn-primary">Zapisz Sprzedaż</button>
     </form>
+    {{ zadania_zestawowe|json_script:"zadania-zestawowe" }}
 </div>
 <div class="action-buttons" style="margin-top: 20px;">
     <a href="{% url 'produkty:home' %}" class="btn btn-secondary">Wróć do strony głównej</a>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const zadania = JSON.parse(document.getElementById('zadania-zestawowe').textContent || '[]');
+    const dataInput = document.getElementById('data_sprzedazy');
+    const sekcja = document.getElementById('zestawy-sekcja');
+    const lista = document.getElementById('zestawy-lista');
+    // Zapamietane odpowiedzi, zeby zmiana daty ich nie kasowala.
+    const odpowiedzi = {};
+
+    function rysuj() {
+        const dzien = dataInput.value;
+        const aktywne = zadania.filter(z => dzien && z.start <= dzien && dzien <= z.koniec);
+        lista.innerHTML = '';
+        sekcja.style.display = aktywne.length ? '' : 'none';
+        aktywne.forEach(function (z) {
+            const stan = odpowiedzi[z.id] || {tak: false, ile: 1};
+            const wiersz = document.createElement('div');
+            wiersz.className = 'mb-2';
+            const nazwa = document.createElement('div');
+            nazwa.textContent = 'Czy był sprzedany zestaw: ' + z.nazwa + '?';
+            wiersz.appendChild(nazwa);
+
+            const grupa = document.createElement('div');
+            grupa.className = 'd-flex align-items-center gap-3 flex-wrap';
+            ['Nie', 'Tak'].forEach(function (etykieta) {
+                const lab = document.createElement('label');
+                lab.className = 'd-flex align-items-center gap-1 mb-0';
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'zestaw_tak_' + z.id;
+                radio.checked = (etykieta === 'Tak') === stan.tak;
+                radio.addEventListener('change', function () {
+                    stan.tak = etykieta === 'Tak';
+                    odpowiedzi[z.id] = stan;
+                    rysuj();
+                });
+                lab.appendChild(radio);
+                lab.appendChild(document.createTextNode(etykieta));
+                grupa.appendChild(lab);
+            });
+            if (stan.tak) {
+                const lab = document.createElement('label');
+                lab.className = 'd-flex align-items-center gap-1 mb-0';
+                lab.appendChild(document.createTextNode('Ile zestawów:'));
+                const ile = document.createElement('input');
+                ile.type = 'number';
+                ile.min = '1';
+                ile.name = 'zestaw_' + z.id;
+                ile.value = stan.ile;
+                ile.style.width = '80px';
+                ile.className = 'form-control form-control-sm';
+                ile.addEventListener('input', function () { stan.ile = ile.value; odpowiedzi[z.id] = stan; });
+                lab.appendChild(ile);
+                grupa.appendChild(lab);
+            }
+            wiersz.appendChild(grupa);
+            lista.appendChild(wiersz);
+        });
+    }
+
+    dataInput.addEventListener('change', rysuj);
+    rysuj();
+});
+</script>
 {% endblock %}
