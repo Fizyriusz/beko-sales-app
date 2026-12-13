@@ -2,9 +2,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Produkt, Sprzedaz, Zadanie, Ekspozycja, GrupaProduktowa, Marka, KlientCounter, DzienPracy, GrafikPracy, PunktChecklisty, OdpowiedzChecklisty, TopGroup, TopSubGroup, TopListEntry, Alejka, MiejsceProduktu, ObiektMapy, Hala, TargetHali, \
 GRUPA_BEKO_MARKI, GRUPA_WHIRLPOOL_MARKI
-from . import zadania_json, zadania_logika
+from . import rozliczenia as rozliczenia_mod, zadania_json, zadania_logika
+from .models import RozliczenieMiesieczne
 from .models import ZestawSprzedazy
-from .forms import ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
+from .forms import RozliczenieForm, ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
 import openpyxl
 from openpyxl.utils.exceptions import InvalidFileException
 from zipfile import BadZipFile
@@ -16,6 +17,7 @@ from collections import defaultdict
 from datetime import timedelta, datetime
 from rapidfuzz import fuzz, process 
 import re
+import json
 from django.db import models, IntegrityError
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -2569,3 +2571,139 @@ def przypisz_sprzedaze(request):
             return redirect('produkty:przypisz_sprzedaze')
 
     return render(request, 'produkty/przypisz_sprzedaze.html', context)
+
+
+# ==== Rozliczenia miesieczne od koordynatora ====
+
+MIESIACE_KROTKO = {i: n for i, n in enumerate(
+    ['', 'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień',
+     'Wrzesień', 'Październik', 'Listopad', 'Grudzień'])}
+
+
+@login_required
+def rozliczenia(request):
+    """Lista rozliczen i postep kwartalow na oficjalnych liczbach."""
+    wszystkie = list(RozliczenieMiesieczne.objects.filter(user=request.user))
+    kwartaly = sorted({(r.rok, TargetHali.kwartal_dla_miesiaca(r.miesiac)) for r in wszystkie}, reverse=True)
+    dzis = timezone.now().date()
+    biezacy = (dzis.year, TargetHali.kwartal_dla_miesiaca(dzis.month))
+    if biezacy not in kwartaly:
+        kwartaly.insert(0, biezacy)
+
+    # Porownanie z aplikacja: ile sztuk BEKO/WH jest wpisanych w aplikacji w tym miesiacu.
+    for r in wszystkie:
+        od, do = _zakres_miesiaca(r.rok, r.miesiac)
+        r.app_beko, r.app_wh = _sprzedaz_grup(od, do, uzytkownicy=[request.user])
+        r.roznica_beko = (r.sprzedaz_beko - r.app_beko) if r.sprzedaz_beko is not None else None
+        r.roznica_wh = (r.sprzedaz_wh - r.app_wh) if r.sprzedaz_wh is not None else None
+        r.nazwa_miesiaca = MIESIACE_KROTKO[r.miesiac]
+
+    podsumowania = []
+    for rok, kw in kwartaly:
+        p = rozliczenia_mod.podsumowanie_kwartalu(wszystkie, rok, kw)
+        for nazwa_marki, marka in p['marki'].items():
+            z_aplikacji = 0
+            for x in marka['miesiace']:
+                x['nazwa'] = MIESIACE_KROTKO[x['miesiac']]
+                if x.get('brak') and (rok, x['miesiac']) <= (dzis.year, dzis.month):
+                    # Miesiac bez rozliczenia (np. trwajacy): sprzedaz wpisana w aplikacji.
+                    od, do = _zakres_miesiaca(rok, x['miesiac'])
+                    beko, wh = _sprzedaz_grup(od, do, uzytkownicy=[request.user])
+                    x['app'] = beko if nazwa_marki == 'BEKO' else wh
+                    z_aplikacji += x['app']
+            marka['z_aplikacji'] = z_aplikacji
+            if marka['brakuje'] is not None and z_aplikacji:
+                marka['brakuje_po_aplikacji'] = max(marka['brakuje'] - z_aplikacji, 0)
+        podsumowania.append(p)
+
+    return render(request, 'produkty/rozliczenia.html', {
+        'rozliczenia': wszystkie,
+        'kwartaly': podsumowania,
+    })
+
+
+def _rozliczenie_kontekst(request, form, ostrzezenia=None, zadania=None, surowe=None, wklejone='', rozliczenie=None):
+    return render(request, 'produkty/rozliczenie_form.html', {
+        'form': form,
+        'ostrzezenia': ostrzezenia or [],
+        'zadania': zadania or [],
+        'zadania_json': json.dumps(zadania or [], ensure_ascii=False),
+        'surowe_json': json.dumps(surowe or {}, ensure_ascii=False),
+        'wklejone': wklejone,
+        'rozliczenie': rozliczenie,
+    })
+
+
+def _domyslny_miesiac():
+    """Rozliczenie przychodzi zwykle za poprzedni miesiac."""
+    dzis = timezone.now().date().replace(day=1) - timedelta(days=1)
+    return dzis.year, dzis.month
+
+
+@login_required
+def rozliczenie_dodaj(request, rozliczenie_id=None):
+    """Dodanie/edycja rozliczenia: wklejenie tabeli z maila -> podglad pol -> zapis."""
+    rozliczenie = None
+    if rozliczenie_id is not None:
+        rozliczenie = get_object_or_404(RozliczenieMiesieczne, id=rozliczenie_id, user=request.user)
+
+    if request.method == 'POST' and 'wczytaj' in request.POST:
+        wklejone = request.POST.get('tabela', '')
+        dane, ostrzezenia = rozliczenia_mod.parsuj_rozliczenie(wklejone)
+        initial = {'rok': request.POST.get('rok'), 'miesiac': request.POST.get('miesiac')}
+        if rozliczenie:
+            initial = {'rok': rozliczenie.rok, 'miesiac': rozliczenie.miesiac}
+        if dane is None:
+            form = RozliczenieForm(instance=rozliczenie, initial=initial)
+            return _rozliczenie_kontekst(request, form, ostrzezenia, wklejone=wklejone, rozliczenie=rozliczenie)
+        zadania_lista = dane.pop('zadania', [])
+        surowe = dane.pop('surowe', {})
+        initial.update(dane)
+        form = RozliczenieForm(instance=rozliczenie, initial=initial)
+        return _rozliczenie_kontekst(request, form, ostrzezenia, zadania_lista, surowe, wklejone, rozliczenie)
+
+    if request.method == 'POST':
+        form = RozliczenieForm(request.POST, instance=rozliczenie)
+        try:
+            zadania_lista = json.loads(request.POST.get('zadania_json') or '[]')
+            surowe = json.loads(request.POST.get('surowe_json') or '{}')
+        except json.JSONDecodeError:
+            zadania_lista, surowe = [], {}
+        if form.is_valid():
+            istniejace = RozliczenieMiesieczne.objects.filter(
+                user=request.user, rok=form.cleaned_data['rok'], miesiac=form.cleaned_data['miesiac'],
+            ).exclude(pk=rozliczenie.pk if rozliczenie else None).first()
+            if istniejace and rozliczenie is None:
+                # Ponowne wklejenie tego samego miesiaca nadpisuje poprzednie rozliczenie.
+                form = RozliczenieForm(request.POST, instance=istniejace)
+                form.is_valid()
+            elif istniejace:
+                form.add_error('miesiac', "Masz już rozliczenie za ten miesiąc.")
+            if form.is_valid():
+                obiekt = form.save(commit=False)
+                obiekt.user = request.user
+                if zadania_lista or not obiekt.pk:
+                    obiekt.zadania = zadania_lista
+                if surowe or not obiekt.pk:
+                    obiekt.surowe = surowe
+                obiekt.save()
+                messages.success(request, f"Zapisano rozliczenie za {obiekt.miesiac:02d}.{obiekt.rok}.")
+                return redirect('produkty:rozliczenia')
+        return _rozliczenie_kontekst(request, form, zadania=zadania_lista, surowe=surowe, rozliczenie=rozliczenie)
+
+    if rozliczenie:
+        form = RozliczenieForm(instance=rozliczenie)
+        return _rozliczenie_kontekst(request, form, zadania=rozliczenie.zadania, surowe=rozliczenie.surowe,
+                                     rozliczenie=rozliczenie)
+    rok, miesiac = _domyslny_miesiac()
+    form = RozliczenieForm(initial={'rok': rok, 'miesiac': miesiac})
+    return _rozliczenie_kontekst(request, form)
+
+
+@login_required
+def rozliczenie_usun(request, rozliczenie_id):
+    rozliczenie = get_object_or_404(RozliczenieMiesieczne, id=rozliczenie_id, user=request.user)
+    if request.method == 'POST':
+        rozliczenie.delete()
+        messages.success(request, "Usunięto rozliczenie.")
+    return redirect('produkty:rozliczenia')

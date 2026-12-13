@@ -1,5 +1,5 @@
 from django import forms
-from .models import Zadanie, Produkt
+from .models import Zadanie, Produkt, RozliczenieMiesieczne
 
 class ZadanieForm(forms.ModelForm):
     class Meta:
@@ -279,3 +279,31 @@ class ObiektMapyForm(forms.ModelForm):
             'wysokosc': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 40}),
             'aktywny': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class RozliczenieForm(forms.ModelForm):
+    """Rozliczenie miesieczne od koordynatora - pola do sprawdzenia/poprawy przed zapisem."""
+    class Meta:
+        model = RozliczenieMiesieczne
+        fields = [
+            'rok', 'miesiac', 'hala', 'target_beko', 'target_wh', 'umowa', 'stawka', 'godziny',
+            'wyn_godziny', 'warunek', 'total_mda', 'sprzedaz_beko', 'wykonanie_beko', 'wyn_mda_beko',
+            'sprzedaz_wh', 'wykonanie_wh', 'wyn_mda_wh', 'sprzedaz_sda', 'wyn_sda', 'premie_zadan',
+            'wyn_beko_bez_godzin', 'wyn_wh_bez_godzin', 'dodatkowo', 'komentarz', 'do_wyplaty',
+        ]
+        labels = {'rok': 'Rok', 'miesiac': 'Miesiąc', 'hala': 'Hala', 'umowa': 'Umowa', 'warunek': 'Warunek',
+                  'dodatkowo': 'Dodatkowo', 'komentarz': 'Komentarz'}
+        widgets = {'komentarz': forms.Textarea(attrs={'rows': 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nazwa, pole in self.fields.items():
+            pole.widget.attrs.setdefault('class', 'form-control form-control-sm')
+        self.fields['miesiac'].widget = forms.Select(
+            choices=[(i, f"{i:02d}") for i in range(1, 13)], attrs={'class': 'form-select form-select-sm'})
+
+    def clean_miesiac(self):
+        m = self.cleaned_data['miesiac']
+        if not 1 <= m <= 12:
+            raise forms.ValidationError("Miesiąc musi być od 1 do 12.")
+        return m

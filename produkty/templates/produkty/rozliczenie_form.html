@@ -1,0 +1,75 @@
+{% extends 'produkty/base.html' %}
+
+{% block title %}Rozliczenie miesięczne{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">{% if rozliczenie %}Edytuj rozliczenie {{ rozliczenie.miesiac|stringformat:"02d" }}.{{ rozliczenie.rok }}{% else %}Dodaj rozliczenie miesięczne{% endif %}</h2>
+
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">1. Wklej tabelę z maila</div>
+        <div class="card-body">
+            <p class="small text-muted mb-2">
+                W mailu zaznacz całą tabelę - od „Hala” do „Do wypłaty”, razem ze swoim wierszem - skopiuj i wklej poniżej.
+                Aplikacja rozpozna kolumny i wypełni pola niżej. Sprawdź je przed zapisem.
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-2 mb-2">
+                    <div class="col-auto">
+                        <label class="form-label small mb-0">Rok</label>
+                        <input type="number" name="rok" class="form-control form-control-sm" style="width:100px" value="{{ form.rok.value|default_if_none:'' }}">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label small mb-0">Miesiąc</label>
+                        <select name="miesiac" class="form-select form-select-sm">
+                            {% for value, label in form.fields.miesiac.widget.choices %}
+                            <option value="{{ value }}" {% if form.miesiac.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <textarea name="tabela" class="form-control font-monospace mb-2" rows="6" placeholder="Hala&#10;Target BEKO&#10;...&#10;Do wypłaty&#10;Nazwa hali&#10;120&#10;...">{{ wklejone }}</textarea>
+                <button type="submit" name="wczytaj" value="1" class="btn btn-primary btn-sm">Wczytaj tabelę</button>
+            </form>
+            {% if ostrzezenia %}
+            <div class="alert alert-warning small mt-3 mb-0">
+                <ul class="mb-0">{% for o in ostrzezenia %}<li>{{ o }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="zadania_json" value="{{ zadania_json }}">
+        <input type="hidden" name="surowe_json" value="{{ surowe_json }}">
+        <div class="card mb-3">
+            <div class="card-header">2. Sprawdź i popraw pola</div>
+            <div class="card-body">
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                <div class="row g-2">
+                    {% for pole in form %}
+                    <div class="{% if pole.name == 'komentarz' %}col-12{% else %}col-6 col-md-3{% endif %}">
+                        <label for="{{ pole.id_for_label }}" class="form-label small mb-0">{{ pole.label }}</label>
+                        {{ pole }}
+                        {% if pole.errors %}<div class="invalid-feedback d-block">{{ pole.errors }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if zadania %}
+                <h6 class="mt-3">Zadania z rozliczenia</h6>
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th>Zadanie</th><th>Wykonanie</th><th>Premia</th></tr></thead>
+                    <tbody>
+                    {% for z in zadania %}<tr><td>{{ z.nazwa }}</td><td>{{ z.wykonanie|default_if_none:"—" }}</td><td>{{ z.premia|default_if_none:"—" }}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+        <button type="submit" class="btn btn-success">Zapisz rozliczenie</button>
+        <a href="{% url 'produkty:rozliczenia' %}" class="btn btn-secondary">Anuluj</a>
+    </form>
+</div>
+{% endblock %}

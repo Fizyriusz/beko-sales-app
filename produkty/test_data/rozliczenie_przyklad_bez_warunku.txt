@@ -1,0 +1,63 @@
+Hala
+
+Target BEKO
+
+Target WH
+
+Umowa
+
+Stawka
+
+Suma godzin
+
+Wynagrodzenie za godziny
+
+TOTAL MDA
+
+Sprzedaż MDA BEKO
+
+Wykonanie targetu BEKO
+
+Wynagrodzenie za MDA BEKO
+
+Sprzedaż MDA WH
+
+Wykonanie targetu WH
+
+Wynagrodzenie za MDA WH
+
+Sprzedaż SDA
+
+Wynagrodzenie za SDA
+
+Hala Testowa 1
+
+120
+
+100
+
+DG
+
+25,0
+
+160,0
+
+4 000
+
+261
+
+189
+
+TAK
+
+4 300
+
+72
+
+72%
+
+1 000
+
+30
+
+0

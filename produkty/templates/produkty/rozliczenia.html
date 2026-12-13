@@ -1,0 +1,110 @@
+{% extends 'produkty/base.html' %}
+
+{% block title %}Rozliczenia i kwartał{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 class="mb-0">Rozliczenia i kwartał</h2>
+        <a href="{% url 'produkty:rozliczenie_dodaj' %}" class="btn btn-primary">Dodaj rozliczenie z maila</a>
+    </div>
+
+    {% for k in kwartaly %}
+    <div class="card mb-4">
+        <div class="card-header fw-bold">Kwartał {{ k.kwartal }} / {{ k.rok }}</div>
+        <div class="card-body">
+            {% if not k.ma_dane %}
+            <p class="text-muted mb-0">Brak rozliczeń z tego kwartału. Dodaj rozliczenie z maila, żeby zobaczyć postęp na oficjalnych liczbach.</p>
+            {% else %}
+            <div class="row g-3">
+                {% for nazwa, m in k.marki.items %}
+                <div class="col-md-6">
+                    <div class="border rounded p-2 h-100">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ nazwa }}</strong>
+                            <span>{{ m.suma }} / {{ m.cel }} szt.{% if m.cel_szacowany %}*{% endif %}
+                                {% if m.procent is not None %}({{ m.procent }}%){% endif %}</span>
+                        </div>
+                        {% if m.procent is not None %}
+                        <div class="progress my-2" style="height: 8px;">
+                            <div class="progress-bar {% if m.procent >= 100 %}bg-success{% else %}bg-warning{% endif %}" style="width: {% if m.procent > 100 %}100{% else %}{{ m.procent|floatformat:0 }}{% endif %}%"></div>
+                        </div>
+                        {% endif %}
+                        <table class="table table-sm mb-2">
+                            <thead><tr><th>Miesiąc</th><th>Sprzedaż</th><th>Wykonanie</th><th>Wypłata MDA</th></tr></thead>
+                            <tbody>
+                            {% for x in m.miesiace %}
+                            <tr>
+                                <td>{{ x.nazwa }}</td>
+                                {% if not x.brak %}
+                                <td>{{ x.sprzedaz|default_if_none:"—" }} / {{ x.target|default_if_none:"—" }}</td>
+                                <td>{% if x.procent is not None %}{{ x.procent }}%{% if x.mnoznik and x.mnoznik < 1 %} <small class="text-danger">(wypłata {% widthratio x.mnoznik 1 100 %}%)</small>{% endif %}{% else %}—{% endif %}</td>
+                                <td>{{ x.wyplata|default_if_none:"—" }}{% if x.mnoznik and x.mnoznik < 1 and x.pelna %} <small class="text-muted">z ~{{ x.pelna }}</small>{% endif %}</td>
+                                {% else %}
+                                <td colspan="3" class="text-muted">brak rozliczenia{% if x.app is not None %} - w aplikacji: <strong>{{ x.app }} szt.</strong>{% endif %}</td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                        {% if m.procent is not None and m.procent >= 100 %}
+                            <div class="text-success small">Cel kwartalny osiągnięty.
+                            {% if m.wyrownanie %}Szacowane wyrównanie: <strong>~{{ m.wyrownanie }} zł</strong>.{% endif %}</div>
+                        {% elif m.brakuje %}
+                            <div class="small">Do celu kwartału brakuje <strong>{{ m.brakuje }} szt.</strong> (wg rozliczeń)
+                            {% if m.z_aplikacji %}<br>Po doliczeniu sprzedaży z aplikacji w miesiącach bez rozliczenia: <strong>{{ m.brakuje_po_aplikacji }} szt.</strong>{% endif %}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                Wypłata za markę: do 80% targetu - 50%, 81-99% - 80%, od 100% - pełna kwota.
+                Wyrównanie to szacunek: pełna kwota ≈ wypłata ÷ (50% lub 80%).
+                {% if k.marki.BEKO.cel_szacowany or k.marki.WH.cel_szacowany %}* Cel liczony z targetem ostatniego rozliczenia dla brakujących miesięcy.{% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <h4>Rozliczenia miesięczne</h4>
+    {% if rozliczenia %}
+    <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Miesiąc</th><th>BEKO (oficjalnie / w aplikacji)</th><th>WH (oficjalnie / w aplikacji)</th>
+                <th>SDA</th><th>Godziny</th><th>Zadania</th><th>Do wypłaty</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in rozliczenia %}
+        <tr>
+            <td>{{ r.nazwa_miesiaca }} {{ r.rok }}</td>
+            <td>{{ r.sprzedaz_beko|default_if_none:"—" }} / {{ r.app_beko }}
+                {% if r.roznica_beko %}<br><small class="{% if r.roznica_beko > 0 %}text-danger{% else %}text-muted{% endif %}">{% if r.roznica_beko > 0 %}brakuje {{ r.roznica_beko }} wpisów w aplikacji{% else %}w aplikacji o {% widthratio r.roznica_beko -1 1 %} więcej{% endif %}</small>{% endif %}</td>
+            <td>{{ r.sprzedaz_wh|default_if_none:"—" }} / {{ r.app_wh }}
+                {% if r.roznica_wh %}<br><small class="{% if r.roznica_wh > 0 %}text-danger{% else %}text-muted{% endif %}">{% if r.roznica_wh > 0 %}brakuje {{ r.roznica_wh }} wpisów w aplikacji{% else %}w aplikacji o {% widthratio r.roznica_wh -1 1 %} więcej{% endif %}</small>{% endif %}</td>
+            <td>{{ r.sprzedaz_sda|default_if_none:"—" }}{% if r.wyn_sda is not None %} ({{ r.wyn_sda }} zł){% endif %}</td>
+            <td>{{ r.godziny|default_if_none:"—" }}{% if r.wyn_godziny is not None %} ({{ r.wyn_godziny }} zł){% endif %}</td>
+            <td>{{ r.premie_zadan|default_if_none:"—" }}</td>
+            <td><strong>{{ r.do_wyplaty|default_if_none:"—" }}</strong></td>
+            <td class="text-nowrap">
+                <a href="{% url 'produkty:rozliczenie_edytuj' r.id %}" class="btn btn-sm btn-warning">Edytuj</a>
+                <form method="post" action="{% url 'produkty:rozliczenie_usun' r.id %}" class="d-inline" onsubmit="return confirm('Usunąć to rozliczenie?');">
+                    {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Usuń</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="small text-muted">„W aplikacji” = Twoja sprzedaż wpisana w aplikacji w tym miesiącu (BEKO = BEKO + GRUNDIG, WH = WHIRLPOOL + HOTPOINT + INDESIT).
+        Może zawierać też drobne AGD tych marek, a oficjalna kolumna liczy tylko MDA.</p>
+    {% else %}
+    <p class="text-muted">Nie masz jeszcze żadnych rozliczeń.</p>
+    {% endif %}
+</div>
+{% endblock %}
