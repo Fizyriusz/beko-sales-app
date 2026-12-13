@@ -8,6 +8,7 @@
         {% csrf_token %}
         <input type="hidden" name="sugestie_zatwierdzone" value="1">
         <input type="hidden" name="data_sprzedazy" value="{{ data_sprzedazy }}">
+        {% for nazwa, wartosc in zestawy_pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}">{% endfor %}
         {% with offset=zatwierdzone_modele|length %}
             {% for model in zatwierdzone_modele %}
                 <input type="hidden" name="model_{{ forloop.counter }}" value="{{ model }}">

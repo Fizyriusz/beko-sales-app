@@ -36,8 +36,8 @@
                 <tr>
                     <td><a href="{% url 'produkty:szczegoly_zadania' zadanie.id %}">{{ zadanie.nazwa }}</a></td>
                     <td>{{ zadanie.data_start|date:"d.m.Y" }} - {{ zadanie.data_koniec|date:"d.m.Y" }}</td>
-                    <td>{{ zadanie.prog_1|default_if_none:"-" }}</td>
-                    <td>{{ zadanie.prog_2|default_if_none:"-" }}</td>
+                    <td>{% if zadanie.typ == 'SDA_PUNKTY' %}{{ zadanie.sda_prog_podstawowy|default_if_none:"-" }} pkt{% else %}{{ zadanie.prog_1|default_if_none:"-" }}{% if zadanie.typ == 'ZESTAW' and zadanie.prog_1 %} zest.{% endif %}{% endif %}</td>
+                    <td>{% if zadanie.typ == 'SDA_PUNKTY' %}{{ zadanie.sda_prog_ekstra|default_if_none:"-" }} pkt{% else %}{{ zadanie.prog_2|default_if_none:"-" }}{% if zadanie.typ == 'ZESTAW' and zadanie.prog_2 %} zest.{% endif %}{% endif %}</td>
                     <td class="text-center">
                         <div class="btn-group" role="group">
                             <a href="{% url 'produkty:edytuj_zadanie' zadanie.id %}" class="btn btn-warning btn-sm">Edytuj</a>

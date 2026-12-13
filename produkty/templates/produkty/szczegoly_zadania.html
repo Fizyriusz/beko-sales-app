@@ -15,22 +15,76 @@
 
             <h4>Postęp realizacji</h4>
             <p>
-                <strong>Sprzedano:</strong> {{ postep }} sztuk
+                {% if zadanie.typ == 'ZESTAW' %}<strong>Sprzedane zestawy:</strong> {{ postep }}
+                {% elif zadanie.typ == 'SDA_PUNKTY' %}<strong>Punkty SDA:</strong> {{ postep }} pkt
+                (ekspresy z gwarancją: {{ wynik.sda.ekspresy }}{% if zadanie.sda_min_ekspresow %} / {{ zadanie.sda_min_ekspresow }}{% endif %})
+                {% else %}<strong>Sprzedano:</strong> {{ postep }} sztuk{% endif %}
+                {% if wynik.premia %}<br><strong>Zarobek z zadania:</strong> {{ wynik.premia }} zł{% endif %}
             </p>
 
             <div>
-                {% if zadanie.prog_1 %}
+                {% if wynik.prog_1 %}
                 <span class="badge {% if prog_1_status %}bg-success{% else %}bg-secondary{% endif %}">
-                    Próg 1: {{ zadanie.prog_1 }} szt. {% if prog_1_status %}(Osiągnięty){% else %}(Nieosiągnięty){% endif %}
+                    {% if zadanie.typ == 'SDA_PUNKTY' %}Stawki podstawowe{% else %}Próg 1{% endif %}: {{ wynik.prog_1 }} {{ wynik.jednostka }} {% if prog_1_status %}(Osiągnięty){% else %}(Nieosiągnięty){% endif %}
                 </span>
                 {% endif %}
-                {% if zadanie.prog_2 %}
+                {% if wynik.prog_2 %}
                 <span class="badge {% if prog_2_status %}bg-success{% else %}bg-secondary{% endif %}">
-                    Próg 2: {{ zadanie.prog_2 }} szt. {% if prog_2_status %}(Osiągnięty){% else %}(Nieosiągnięty){% endif %}
+                    {% if zadanie.typ == 'SDA_PUNKTY' %}Stawki ekstra{% else %}Próg 2{% endif %}: {{ wynik.prog_2 }} {{ wynik.jednostka }} {% if prog_2_status %}(Osiągnięty){% else %}(Nieosiągnięty){% endif %}
                 </span>
+                {% endif %}
+                {% if wynik.sda.poziom == 'gwarancja' %}
+                <span class="badge bg-info text-dark">Gwarancja stawki podstawowej za ekspresy</span>
                 {% endif %}
             </div>
 
+            {% if zadanie.typ == 'ZESTAW' %}
+            <hr>
+            <h4>Wpisane zestawy</h4>
+            <p class="small text-muted">Zestawy wpisujesz przy rejestracji sprzedaży. Tutaj możesz dopisać zestaw za wcześniejszy dzień albo usunąć pomyłkę.</p>
+            <form method="post" action="{% url 'produkty:zestaw_dodaj' zadanie.id %}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                {% csrf_token %}
+                <div><label class="form-label small mb-0">Data</label>
+                    <input type="date" name="data" class="form-control form-control-sm" value="{{ dzisiaj }}" min="{{ zadanie.data_start|date:'Y-m-d' }}" max="{{ zadanie.data_koniec|date:'Y-m-d' }}" required></div>
+                <div><label class="form-label small mb-0">Ile zestawów</label>
+                    <input type="number" name="liczba" class="form-control form-control-sm" value="1" min="1" style="width:90px" required></div>
+                <button type="submit" class="btn btn-sm btn-success">Dodaj zestaw</button>
+            </form>
+            {% if zestawy %}
+            <table class="table table-sm table-striped">
+                <thead><tr><th>Data</th><th>Zestawy</th><th>Wpisał</th><th></th></tr></thead>
+                <tbody>
+                {% for z in zestawy %}
+                <tr>
+                    <td>{{ z.data }}</td><td>{{ z.liczba }}</td><td>{{ z.user.username|default:"—" }}</td>
+                    <td><form method="post" action="{% url 'produkty:zestaw_usun' z.id %}" onsubmit="return confirm('Usunąć ten wpis zestawu?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Usuń</button></form></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>Brak wpisanych zestawów.</p>
+            {% endif %}
+            {% endif %}
+
+            {% if zadanie.typ == 'SDA_PUNKTY' %}
+            <hr>
+            <h4>Tabela SDA</h4>
+            <table class="table table-sm table-striped">
+                <thead><tr><th>Model</th><th>Pkt / szt.</th><th>Stawka podst.</th><th>Stawka ekstra</th><th>Sprzedano</th><th>Punkty</th></tr></thead>
+                <tbody>
+                {% for p in pozycje_sda %}
+                <tr>
+                    <td>{{ p.poz.produkt.model }}{% if p.poz.ekspres_gwarancja %} <span class="badge bg-info text-dark">gwarancja</span>{% endif %}</td>
+                    <td>{{ p.poz.punkty }}</td><td>{{ p.poz.stawka_podstawowa }}</td><td>{{ p.poz.stawka_ekstra }}</td>
+                    <td>{{ p.sztuki }}</td><td>{{ p.punkty }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if zadanie.typ != 'ZESTAW' %}
             <div class="alert alert-info mt-3 mb-0 small" role="alert">
                 <i class="fas fa-info-circle me-1"></i>
                 Do postępu liczy się sprzedaż <strong>dokładnie tych modeli</strong>, które są przypisane do zadania,
@@ -41,6 +95,7 @@
                 sprawdź daty sprzedaży (kolumna „W okresie zadania" poniżej pokazuje, co wpada w okres).
                 {% endif %}
             </div>
+            {% endif %}
 
             <hr>
 

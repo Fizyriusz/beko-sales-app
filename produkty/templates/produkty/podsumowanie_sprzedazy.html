@@ -290,6 +290,8 @@
                 {% elif r.prog_1 %}
                     / {{ r.prog_1 }}
                 {% endif %}
+                {% if r.jednostka and r.jednostka != 'szt.' %}<small class="text-muted">{{ r.jednostka }}</small>{% endif %}
+                {% if r.sda.poziom == 'gwarancja' %}<br><small class="text-muted">gwarancja za ekspresy</small>{% endif %}
             </td>
             <td class="text-end">{% if r.premia %}{{ r.premia|floatformat:2 }} PLN{% else %}<span class="text-muted">—</span>{% endif %}</td>
             <td class="text-end">{% if r.bonus_mnoznik %}{{ r.bonus_mnoznik|floatformat:2 }} PLN{% else %}<span class="text-muted">—</span>{% endif %}</td>

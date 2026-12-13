@@ -71,6 +71,11 @@
             </div>
         </div>
 
+        <div id="sekcja-produkty">
+        <p id="info-zestaw" class="alert alert-info small" style="display:none;">
+            Zadanie zestawowe liczy <strong>zestawy</strong>, które wpisujesz przy rejestracji sprzedaży
+            (pytanie „Czy był sprzedany zestaw?”). Modele poniżej są opcjonalne - tylko dla Twojej informacji.
+        </p>
         <div class="row">
             <div class="col-md-12">
                 <label for="product-filter" class="form-label">Filtruj produkty</label>
@@ -100,6 +105,7 @@
                 </div>
             </div>
         </div>
+        </div>{# /sekcja-produkty #}
         {% if form.produkty.errors %}<div class="invalid-feedback d-block">{{ form.produkty.errors }}</div>{% endif %}
         {# Wybrane produkty trafiaja do formularza jako ukryte pola "produkty", tworzone w zadanie_form.js przy zapisie. #}
         {# Nie renderujemy tu pelnego <select> z tysiacami opcji - to bardzo spowalnialo strone. #}
@@ -123,7 +129,7 @@
 
         <!-- Progi z premią: KONKRETNE_MODELE i MIX_PROWIZJA -->
         <div id="sekcja-progi" class="border rounded p-3 mb-3">
-            <p class="fw-bold mb-2">Progi i premie</p>
+            <p class="fw-bold mb-2">Progi i premie <span id="progi-jednostka" class="fw-normal text-muted small"></span></p>
             <div class="row">
                 <div class="col-md-3 mb-3">
                     <label for="{{ form.prog_1.id_for_label }}" class="form-label">{{ form.prog_1.label }}</label>
@@ -169,6 +175,44 @@
             </div>
         </div>
 
+        <!-- SDA: punkty, stawki podstawowe i ekstra -->
+        <div id="sekcja-sda" class="border rounded p-3 mb-3" style="display:none;">
+            <p class="fw-bold mb-2">Zadanie SDA (drobne AGD)</p>
+            <p class="form-text">
+                Poniżej progu podstawowego za SDA jest 0 zł - chyba że sprzedasz min. tyle ekspresów z listy gwarancji,
+                wtedy dostajesz za nie stawkę podstawową. Od progu podstawowego wszystkie modele z tabeli mają stawkę podstawową,
+                od progu ekstra - stawkę ekstra.
+            </p>
+            <div class="row">
+                {% for pole in form %}{% if pole.name == 'sda_prog_podstawowy' or pole.name == 'sda_prog_ekstra' or pole.name == 'sda_min_ekspresow' %}
+                <div class="col-md-4 mb-3">
+                    <label for="{{ pole.id_for_label }}" class="form-label">{{ pole.label }}</label>
+                    {{ pole }}
+                    <div class="form-text">{{ pole.help_text }}</div>
+                    {% if pole.errors %}<div class="invalid-feedback d-block">{{ pole.errors }}</div>{% endif %}
+                </div>
+                {% endif %}{% endfor %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.ekspresy_gwarancja.id_for_label }}" class="form-label">{{ form.ekspresy_gwarancja.label }}</label>
+                {{ form.ekspresy_gwarancja }}
+                <div class="form-text">{{ form.ekspresy_gwarancja.help_text }}</div>
+                {% if form.ekspresy_gwarancja.errors %}<div class="invalid-feedback d-block">{{ form.ekspresy_gwarancja.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.tabela_sda.id_for_label }}" class="form-label">{{ form.tabela_sda.label }}</label>
+                {{ form.tabela_sda }}
+                <div class="form-text">{{ form.tabela_sda.help_text }}</div>
+                {% if form.tabela_sda.errors %}<div class="invalid-feedback d-block">{{ form.tabela_sda.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-0">
+                <label for="{{ form.sda_grupy_towarowe.id_for_label }}" class="form-label">{{ form.sda_grupy_towarowe.label }}</label>
+                {{ form.sda_grupy_towarowe }}
+                <div class="form-text">{{ form.sda_grupy_towarowe.help_text }}</div>
+                {% if form.sda_grupy_towarowe.errors %}<div class="invalid-feedback d-block">{{ form.sda_grupy_towarowe.errors }}</div>{% endif %}
+            </div>
+        </div>
+
         <div class="mb-3">
             <button type="submit" class="btn btn-primary">Zapisz{% if not form.instance.pk %} ręcznie{% endif %}</button>
             {% if form.instance.pk %}
@@ -211,5 +255,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'produkty/js/zadanie_form.js' %}?v=3"></script>
+<script src="{% static 'produkty/js/zadanie_form.js' %}?v=4"></script>
 {% endblock %}
