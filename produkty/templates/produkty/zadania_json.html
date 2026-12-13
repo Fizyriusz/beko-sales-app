@@ -1,0 +1,31 @@
+{% extends 'produkty/base.html' %}
+
+{% block title %}{{ tytul }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">{{ tytul }}</h2>
+    <p class="text-muted small">
+        Skopiuj JSON i wklej go w „Dodaj nowe zadanie → Wgraj z JSON”. Na kolejny miesiąc zmień daty
+        (i nazwy, jeśli chcesz mieć osobne zadania).
+    </p>
+    <textarea id="json-tekst" class="form-control font-monospace mb-3" rows="24" readonly>{{ json_tekst }}</textarea>
+    <button type="button" class="btn btn-primary" id="kopiuj-json">Kopiuj do schowka</button>
+    <a href="{% url 'produkty:zadania_view' powrot_rok powrot_miesiac %}" class="btn btn-secondary">Wróć do zadań</a>
+    <span id="skopiowano" class="text-success ms-2" style="display:none;">Skopiowano!</span>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('kopiuj-json').addEventListener('click', function () {
+    const pole = document.getElementById('json-tekst');
+    const pokaz = function () { document.getElementById('skopiowano').style.display = ''; };
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(pole.value).then(pokaz, function () { pole.select(); document.execCommand('copy'); pokaz(); });
+    } else {
+        pole.select(); document.execCommand('copy'); pokaz();
+    }
+});
+</script>
+{% endblock %}

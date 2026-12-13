@@ -18,6 +18,7 @@
                 </div>
             </a>
         </div>
+        <a href="{% url 'produkty:zadania_json_miesiac' year month %}" class="btn btn-outline-secondary btn-sm">JSON wszystkich zadań z tego miesiąca</a>
     </div>
     
     <div class="table-responsive">
@@ -41,6 +42,7 @@
                     <td class="text-center">
                         <div class="btn-group" role="group">
                             <a href="{% url 'produkty:edytuj_zadanie' zadanie.id %}" class="btn btn-warning btn-sm">Edytuj</a>
+                            <a href="{% url 'produkty:zadanie_json' zadanie.id %}" class="btn btn-outline-secondary btn-sm">JSON</a>
                             <a href="{% url 'produkty:usun_zadanie' zadanie.id %}" class="btn btn-danger btn-sm">Usuń</a>
                         </div>
                     </td>

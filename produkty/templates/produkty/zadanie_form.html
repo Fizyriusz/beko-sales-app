@@ -9,32 +9,41 @@
 <div class="container mt-4">
     <h2 class="mb-4">{% if form.instance.pk %}Edytuj Zadanie{% else %}Dodaj Nowe Zadanie{% endif %}</h2>
 
-    {% if not form.instance.pk %}
-        {% if form.non_field_errors %}
-            <div class="alert alert-danger">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
-
-        <div class="card mb-4">
-            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
-                <span>Opcja 1: Wgraj z JSON</span>
-                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#jsonHelpModal">
-                    <i class="bi bi-question-circle"></i> Wzór JSON
-                </button>
-            </div>
-            <div class="card-body">
-                <form method="post" action="{% url 'produkty:nowe_zadanie' %}">
-                    {% csrf_token %}
-                    <p class="text-muted small">Wklej skopiowany kod JSON z zadaniami i kliknij Zapisz z JSON.</p>
-                    <textarea name="zadanie_json" class="form-control mb-3" rows="5" placeholder='{"nazwa": "Zadanie", "data_start": "2024-05-01", ...}' required></textarea>
-                    <button type="submit" class="btn btn-primary">Zapisz z JSON</button>
-                </form>
-            </div>
-        </div>
-
-        <h4 class="mb-3">Opcja 2: Uzupełnij ręcznie</h4>
+    {% if form.non_field_errors and not form.instance.pk %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
     {% endif %}
+
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <span>{% if form.instance.pk %}Edytuj przez JSON{% else %}Opcja 1: Wgraj z JSON{% endif %}</span>
+            <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#jsonHelpModal">
+                <i class="bi bi-question-circle"></i> Wzory JSON
+            </button>
+        </div>
+        <div class="card-body">
+            {% if json_bledy %}
+            <div class="alert alert-danger">
+                <strong>Nic nie zostało zapisane - popraw błędy:</strong>
+                <ul class="mb-0">{% for b in json_bledy %}<li>{{ b }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+            <form method="post" action="{% if form.instance.pk %}{% url 'produkty:edytuj_zadanie' form.instance.pk %}{% else %}{% url 'produkty:nowe_zadanie' %}{% endif %}">
+                {% csrf_token %}
+                <p class="text-muted small mb-2">
+                    {% if form.instance.pk %}
+                    Poniżej jest JSON tego zadania. Zmień go i kliknij „Zapisz z JSON” - zadanie zostanie zaktualizowane.
+                    {% else %}
+                    Wklej jedno zadanie albo listę zadań <code>[ {...}, {...} ]</code>. Zadanie o tej samej nazwie i datach
+                    zostanie zaktualizowane zamiast dodane drugi raz. Jeśli któreś zadanie ma błąd, nic nie jest zapisywane.
+                    {% endif %}
+                </p>
+                <textarea name="zadanie_json" class="form-control font-monospace mb-3" rows="{% if form.instance.pk %}12{% else %}6{% endif %}" placeholder='{"nazwa": "Zadanie", "data_start": "2026-12-01", ...}' required>{{ json_tekst }}</textarea>
+                <button type="submit" class="btn btn-primary">Zapisz z JSON</button>
+            </form>
+        </div>
+    </div>
+
+    <h4 class="mb-3">{% if form.instance.pk %}Albo edytuj w formularzu{% else %}Opcja 2: Uzupełnij ręcznie{% endif %}</h4>
 
     <form method="post" action="{% if form.instance.pk %}{% url 'produkty:edytuj_zadanie' form.instance.pk %}{% else %}{% url 'produkty:nowe_zadanie' %}{% endif %}" class="mt-4">
         {% csrf_token %}
@@ -224,29 +233,85 @@
     </form>
 </div>
 
-<!-- Modal Wzór JSON -->
+<!-- Modal Wzory JSON -->
 <div class="modal fade" id="jsonHelpModal" tabindex="-1" aria-labelledby="jsonHelpModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="jsonHelpModalLabel">Wzór formatu JSON</h5>
+        <h5 class="modal-title" id="jsonHelpModalLabel">Wzory JSON dla każdego typu zadania</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <pre><code>{
+        <p class="small">
+          Daty w formacie <code>RRRR-MM-DD</code>. Kilka zadań naraz: lista <code>[ {...}, {...} ]</code>.
+          Gotowy JSON istniejących zadań znajdziesz w liście zadań (przycisk „JSON”) - wygodne do skopiowania na kolejny miesiąc.
+        </p>
+
+        <h6>1. Konkretne modele - suma sztuk z listy, premia za progi</h6>
+        <pre class="bg-light p-2 small"><code>{
   "nazwa": "TASK - Chłodnictwo",
-  "data_start": "2024-05-01",
-  "data_koniec": "2024-05-31",
-  "target": "ilosc",
+  "typ": "KONKRETNE_MODELE",
+  "data_start": "2026-12-01",
+  "data_koniec": "2026-12-31",
   "prog_1": 5,
-  "prog_1_premia": 300.0,
+  "prog_1_premia": 300,
   "prog_2": 8,
-  "prog_2_premia": 500.0,
-  "modele": [
-    "WHK26363XBR5E",
-    "WHK26403XP6E",
-    "WHK25364W4E"
+  "prog_2_premia": 500,
+  "modele": ["WHK26373XR6E", "WHK26372XR5E"]
+}</code></pre>
+
+        <h6>2. Zestawy - liczba zestawów wpisywana przy rejestracji sprzedaży</h6>
+        <pre class="bg-light p-2 small"><code>{
+  "nazwa": "TASK - Zestaw piekarnik + płyta WHIRLPOOL",
+  "typ": "ZESTAW",
+  "data_start": "2026-11-01",
+  "data_koniec": "2026-11-30",
+  "prog_1": 5,
+  "prog_1_premia": 300,
+  "prog_2": 8,
+  "prog_2_premia": 500,
+  "modele": []
+}</code></pre>
+
+        <h6>3. SDA - punkty, stawki podstawowe i ekstra</h6>
+        <pre class="bg-light p-2 small"><code>{
+  "nazwa": "TASK - SDA",
+  "typ": "SDA_PUNKTY",
+  "data_start": "2026-12-01",
+  "data_koniec": "2026-12-31",
+  "sda_prog_podstawowy": 40,
+  "sda_prog_ekstra": 50,
+  "sda_min_ekspresow": 5,
+  "ekspresy_gwarancja": ["CEG8564X", "CEG8564B"],
+  "sda_grupy_towarowe": "",
+  "sda_tabela": [
+    {"model": "CEG8564X", "punkty": 3, "stawka_podstawowa": 50, "stawka_ekstra": 75},
+    {"model": "VCC34801AW", "punkty": 1, "stawka_podstawowa": 10, "stawka_ekstra": 10}
   ]
+}</code></pre>
+        <p class="small">Zamiast listy w <code>sda_tabela</code> można wkleić tekst tabeli z maila jako napis.</p>
+
+        <h6>4. Mix prowizja - premia po przekroczeniu progu mix</h6>
+        <pre class="bg-light p-2 small"><code>{
+  "nazwa": "TASK - Mix prowizja",
+  "typ": "MIX_PROWIZJA",
+  "data_start": "2026-12-01",
+  "data_koniec": "2026-12-31",
+  "prog_mix": 6,
+  "prog_1": 6,
+  "prog_1_premia": 200,
+  "modele": ["MODEL1", "MODEL2"]
+}</code></pre>
+
+        <h6>5. Mix mnożnik - stawka razy mnożnik po przekroczeniu progu</h6>
+        <pre class="bg-light p-2 small"><code>{
+  "nazwa": "TASK - Mix mnożnik",
+  "typ": "MIX_MNOZNIK",
+  "data_start": "2026-12-01",
+  "data_koniec": "2026-12-31",
+  "prog_mix": 4,
+  "mnoznik_mix": 1.5,
+  "modele": ["MODEL1", "MODEL2"]
 }</code></pre>
       </div>
     </div>
