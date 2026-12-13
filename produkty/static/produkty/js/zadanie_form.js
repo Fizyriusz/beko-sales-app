@@ -2,80 +2,66 @@ document.addEventListener('DOMContentLoaded', function() {
     const availableProductsContainer = document.getElementById('available-products');
     const selectedProductsContainer = document.getElementById('selected-products');
     const productFilter = document.getElementById('product-filter');
-    const formProdukty = document.querySelector('[name="produkty"]');
-    const form = formProdukty ? formProdukty.closest('form') : null;
+    const form = productFilter ? productFilter.closest('form') : null;
 
-    function moveProduct(item, fromContainer, toContainer) {
-        toContainer.appendChild(item);
-        // Re-run filter to ensure correct visibility in both lists
-        filterAndSortLists();
+    // Lista produktow przychodzi z serwera juz posortowana po modelu.
+    // Przy przenoszeniu wstawiamy element w odpowiednie miejsce, zamiast
+    // sortowac i przebudowywac cala liste (to bylo wolne przy tysiacach produktow).
+    const collator = new Intl.Collator('pl');
+
+    function insertSorted(container, item) {
+        const text = item.textContent;
+        const children = container.children;
+        let lo = 0, hi = children.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (collator.compare(children[mid].textContent, text) <= 0) lo = mid + 1; else hi = mid;
+        }
+        container.insertBefore(item, children[lo] || null);
     }
 
-    function onItemClick(event) {
+    function matchesFilter(item) {
+        const filterText = productFilter.value.trim().toLowerCase();
+        return filterText === '' || item.textContent.toLowerCase().includes(filterText);
+    }
+
+    function applyFilter() {
+        Array.from(availableProductsContainer.children).forEach(item => {
+            item.style.display = matchesFilter(item) ? '' : 'none';
+        });
+    }
+
+    function onListClick(event) {
+        const item = event.target.closest('.list-group-item');
+        if (!item) return;
         event.preventDefault();
-        const item = event.currentTarget;
-        const fromContainer = item.parentElement;
-        const toContainer = fromContainer.id === 'available-products' ? selectedProductsContainer : availableProductsContainer;
-        moveProduct(item, fromContainer, toContainer);
+        const toSelected = item.parentElement === availableProductsContainer;
+        const target = toSelected ? selectedProductsContainer : availableProductsContainer;
+        insertSorted(target, item);
+        item.style.display = toSelected || matchesFilter(item) ? '' : 'none';
     }
 
-    function filterAndSortLists() {
-        const filterText = productFilter.value.toLowerCase();
-        const selectedValues = new Set(Array.from(selectedProductsContainer.children).map(item => item.dataset.value));
-
-        // Create a fragment to hold all items and sort them, to avoid layout thrashing
-        const availableFragment = document.createDocumentFragment();
-        const allItems = Array.from(availableProductsContainer.children).concat(Array.from(selectedProductsContainer.children));
-        
-        // Sort all items alphabetically by text content
-        allItems.sort((a, b) => a.textContent.localeCompare(b.textContent));
-
-        // Clear containers and re-append sorted items
-        availableProductsContainer.innerHTML = '';
-        
-        allItems.forEach(item => {
-            const isSelected = selectedValues.has(item.dataset.value);
-            if (!isSelected) {
-                availableFragment.appendChild(item);
-                const matchesFilter = item.textContent.toLowerCase().includes(filterText);
-                item.style.display = matchesFilter ? '' : 'none';
-            }
-        });
-
-        availableProductsContainer.appendChild(availableFragment);
-    }
-    
-    // Initial Setup
-    function initialize() {
-        // Attach event listeners to all product items
-        const allItems = document.querySelectorAll('#available-products .list-group-item, #selected-products .list-group-item');
-        allItems.forEach(item => {
-            item.addEventListener('click', onItemClick);
-        });
-
-        // Perform initial filtering and sorting
-        filterAndSortLists();
+    if (availableProductsContainer && selectedProductsContainer && productFilter) {
+        availableProductsContainer.addEventListener('click', onListClick);
+        selectedProductsContainer.addEventListener('click', onListClick);
+        productFilter.addEventListener('input', applyFilter);
+        applyFilter();
     }
 
-    productFilter.addEventListener('input', filterAndSortLists);
-
-    if (form) {
+    if (form && selectedProductsContainer) {
         form.addEventListener('submit', function() {
-            // Clear previous selections
-            Array.from(formProdukty.options).forEach(option => {
-                option.selected = false;
-            });
-            // Select items in the selected products container
+            // Usun stare ukryte pola i dodaj po jednym dla kazdego wybranego produktu.
+            form.querySelectorAll('input[type="hidden"][name="produkty"]').forEach(el => el.remove());
             Array.from(selectedProductsContainer.children).forEach(item => {
-                const option = formProdukty.querySelector(`option[value="${item.dataset.value}"]`);
-                if (option) {
-                    option.selected = true;
-                }
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'produkty';
+                input.value = item.dataset.value;
+                form.appendChild(input);
             });
         });
     }
 
-    initialize();
 
     // Pokazywanie sekcji zaleznie od typu zadania.
     // Sekcje sa tylko ukrywane (display:none), a nie usuwane z formularza,

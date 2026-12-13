@@ -80,20 +80,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {% for produkt in product_list %}
-                                    <tr data-model="{{ produkt.model|lower }}">
-                                        <td>{{ produkt.model }}</td>
-                                        <td>{{ produkt.marka }}</td>
-                                        <td>{{ produkt.grupa_towarowa }}</td>
-                                        <td>{{ produkt.stawka }}</td>
-                                        <td><small>{{ produkt.data_aktualizacji|default:"—" }}</small></td>
-                                        <td>
-                                            <a href="{% url 'produkty:product_edit' produkt.id %}" class="btn btn-sm btn-warning">Edytuj</a>
-                                            <a href="{% url 'produkty:historia_sprzedazy_produktu' produkt.id %}" class="btn btn-sm btn-info text-white"><i class="fas fa-history"></i> Historia</a>
-                                            {% if user.is_staff %}<a href="{% url 'produkty:product_delete' produkt.id %}" class="btn btn-sm btn-outline-danger">Usuń</a>{% endif %}
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
+                                    {% wiersze_produktow product_list %}
                                 </tbody>
                             </table>
                         </div>
@@ -114,24 +101,11 @@
                 </tr>
             </thead>
             <tbody>
-                {% for produkt in produkty %}
-                <tr data-model="{{ produkt.model|lower }}">
-                    <td>{{ produkt.model }}</td>
-                    <td>{{ produkt.marka }}</td>
-                    <td>{{ produkt.grupa_towarowa }}</td>
-                    <td>{{ produkt.stawka }}</td>
-                    <td><small>{{ produkt.data_aktualizacji|default:"—" }}</small></td>
-                    <td>
-                        <a href="{% url 'produkty:product_edit' produkt.id %}" class="btn btn-sm btn-warning">Edytuj</a>
-                        <a href="{% url 'produkty:historia_sprzedazy_produktu' produkt.id %}" class="btn btn-sm btn-info text-white"><i class="fas fa-history"></i> Historia</a>
-                        {% if user.is_staff %}<a href="{% url 'produkty:product_delete' produkt.id %}" class="btn btn-sm btn-outline-danger">Usuń</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
+                {% if produkty %}{% wiersze_produktow produkty %}{% else %}
                 <tr class="no-live-hide">
                     <td colspan="6" class="text-center">Brak produktów spełniających kryteria.</td>
                 </tr>
-                {% endfor %}
+                {% endif %}
             </tbody>
         </table>
         <p id="liveFilterEmpty" class="text-center text-muted d-none">Brak produktów pasujących do wpisanego modelu.</p>

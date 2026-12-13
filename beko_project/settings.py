@@ -59,6 +59,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",  # Dodane dla obsługi plików statycznych
+    # Kompresja stron HTML (gzip). Duze listy (np. produkty) waza kilka MB,
+    # po kompresji kilkanascie razy mniej - strona szybciej dociera do przegladarki.
+    "django.middleware.gzip.GZipMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
