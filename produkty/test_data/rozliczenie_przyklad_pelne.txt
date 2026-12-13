@@ -1,0 +1,115 @@
+Hala
+
+Target BEKO
+
+Target WH
+
+Umowa
+
+Stawka
+
+Suma godzin
+
+Wynagrodzenie za godziny
+
+Warunek
+
+TOTAL MDA
+
+Sprzedaż MDA BEKO
+
+Wykonanie targetu BEKO
+
+Wynagrodzenie za MDA BEKO
+
+Sprzedaż MDA WH
+
+Wykonanie targetu WH
+
+Wynagrodzenie za MDA WH
+
+Sprzedaż SDA
+
+Wynagrodzenie za SDA
+
+Wykonanie TASK1 CL
+
+Premia TASK1 CL
+
+Wykonanie TASK2 CK
+
+Premia TASK2 CK
+
+Wykonanie TASK3 DW
+
+Premia TASK3 DW
+
+Wykonanie TASK4 WM
+
+Premia TASK4 WM
+
+Wynagrodzenie BEKO bez godzin
+
+Wynagrodzenie WH bez godzin
+
+Dodatkowo
+
+Komentarz
+
+Do wypłaty
+
+Hala Testowa 1
+
+120
+
+100
+
+DG
+
+25,0
+
+160,0
+
+4 000
+
+ok
+
+329
+
+216
+
+TAK
+
+4 200
+
+113
+
+TAK
+
+3 100
+
+42
+
+400
+
+4
+
+0
+
+20
+
+500
+
+17
+
+500
+
+10
+
+500
+
+5 500
+
+3 700
+
+13 200

@@ -437,3 +437,49 @@ class TargetHali(models.Model):
         if self.miesiac:
             return f"{self.hala.nazwa} {self.rok}-{self.miesiac:02d}: B{self.cel_beko}/W{self.cel_whirlpool}"
         return f"{self.hala.nazwa} {self.rok} Q{self.kwartal}: B{self.cel_beko}/W{self.cel_whirlpool}"
+
+
+class RozliczenieMiesieczne(models.Model):
+    """Oficjalne rozliczenie miesiaca od koordynatora (tabela z maila).
+
+    Sluzy do porownania z liczbami z aplikacji i do liczenia postepu kwartalu
+    na oficjalnych danych (wyrownanie kwartalne).
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='rozliczenia')
+    rok = models.PositiveIntegerField()
+    miesiac = models.PositiveSmallIntegerField()
+    hala = models.CharField(max_length=100, blank=True, default='')
+    target_beko = models.PositiveIntegerField(null=True, blank=True, verbose_name="Target BEKO")
+    target_wh = models.PositiveIntegerField(null=True, blank=True, verbose_name="Target WH")
+    umowa = models.CharField(max_length=20, blank=True, default='')
+    stawka = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, verbose_name="Stawka (zł/h)")
+    godziny = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True, verbose_name="Suma godzin")
+    wyn_godziny = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie za godziny")
+    warunek = models.CharField(max_length=50, blank=True, default='')
+    total_mda = models.PositiveIntegerField(null=True, blank=True, verbose_name="TOTAL MDA")
+    sprzedaz_beko = models.PositiveIntegerField(null=True, blank=True, verbose_name="Sprzedaż MDA BEKO")
+    wykonanie_beko = models.CharField(max_length=20, blank=True, default='', verbose_name="Wykonanie targetu BEKO")
+    wyn_mda_beko = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie za MDA BEKO")
+    sprzedaz_wh = models.PositiveIntegerField(null=True, blank=True, verbose_name="Sprzedaż MDA WH")
+    wykonanie_wh = models.CharField(max_length=20, blank=True, default='', verbose_name="Wykonanie targetu WH")
+    wyn_mda_wh = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie za MDA WH")
+    sprzedaz_sda = models.PositiveIntegerField(null=True, blank=True, verbose_name="Sprzedaż SDA")
+    wyn_sda = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie za SDA")
+    premie_zadan = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Premie z zadań (suma)")
+    zadania = models.JSONField(default=list, blank=True, help_text="Lista {nazwa, wykonanie, premia} z kolumn TASK.")
+    wyn_beko_bez_godzin = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie BEKO bez godzin")
+    wyn_wh_bez_godzin = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Wynagrodzenie WH bez godzin")
+    dodatkowo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    komentarz = models.TextField(blank=True, default='')
+    do_wyplaty = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Do wypłaty")
+    surowe = models.JSONField(default=dict, blank=True, help_text="Wszystkie kolumny z maila (nagłówek -> wartość).")
+    utworzono = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-rok', '-miesiac']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'rok', 'miesiac'], name='unikalne_rozliczenie_miesiaca'),
+        ]
+
+    def __str__(self):
+        return f"Rozliczenie {self.miesiac:02d}.{self.rok} ({self.user})"
