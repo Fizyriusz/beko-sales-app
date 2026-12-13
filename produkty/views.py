@@ -857,6 +857,28 @@ def zadania_view(request, year, month):
     return render(request, 'produkty/zadania.html', context)
 
 
+def _produkty_do_wyboru():
+    """Lekka lista produktow do wybieraka w formularzu zadania (tylko id i model)."""
+    return list(Produkt.objects.only('id', 'model').order_by('model'))
+
+
+def _wybrane_produkty(request, domyslne):
+    """Zbior id wybranych produktow.
+
+    Po nieudanym zapisie (POST z bledem) bierzemy wybor z formularza,
+    zeby uzytkownik nie musial wybierac produktow od nowa.
+    """
+    if request.method == 'POST':
+        wybrane = set()
+        for pk in request.POST.getlist('produkty'):
+            try:
+                wybrane.add(int(pk))
+            except (TypeError, ValueError):
+                pass
+        return wybrane
+    return set(domyslne)
+
+
 @login_required
 def zadanie_dodaj(request):
     """Widok do dodawania nowego zadania"""
@@ -938,7 +960,8 @@ def zadanie_dodaj(request):
     
     return render(request, 'produkty/zadanie_form.html', {
         'form': form,
-        'selected_products_pks': []
+        'produkty_lista': _produkty_do_wyboru(),
+        'selected_products_pks': _wybrane_produkty(request, []),
     })
 
 @login_required
@@ -957,12 +980,15 @@ def zadanie_edytuj(request, zadanie_id):
     else:
         form = ZadanieForm(instance=zadanie)
 
-    selected_products_pks = list(zadanie.produkty.values_list('pk', flat=True))
+    selected_products_pks = _wybrane_produkty(
+        request, zadanie.produkty.values_list('pk', flat=True)
+    )
 
     return render(request, 'produkty/zadanie_form.html', {
-        'form': form, 
+        'form': form,
         'zadanie': zadanie,
-        'selected_products_pks': selected_products_pks
+        'produkty_lista': _produkty_do_wyboru(),
+        'selected_products_pks': selected_products_pks,
     })
 
 @login_required

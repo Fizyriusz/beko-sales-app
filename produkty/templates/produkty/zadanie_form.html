@@ -82,7 +82,7 @@
             <div class="col-md-6">
                 <h5>Dostępne produkty</h5>
                 <div id="available-products" class="list-group" style="height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 5px;">
-                    {% for product in form.produkty.field.queryset %}
+                    {% for product in produkty_lista %}
                         {% if product.pk not in selected_products_pks %}
                             <a href="#" class="list-group-item list-group-item-action" data-value="{{ product.pk }}">{{ product.model }}</a>
                         {% endif %}
@@ -92,7 +92,7 @@
             <div class="col-md-6">
                 <h5>Wybrane produkty</h5>
                 <div id="selected-products" class="list-group" style="height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 5px;">
-                    {% for product in form.produkty.field.queryset %}
+                    {% for product in produkty_lista %}
                         {% if product.pk in selected_products_pks %}
                             <a href="#" class="list-group-item list-group-item-action" data-value="{{ product.pk }}">{{ product.model }}</a>
                         {% endif %}
@@ -100,7 +100,9 @@
                 </div>
             </div>
         </div>
-        <div style="display:none;">{{ form.produkty }}</div>
+        {% if form.produkty.errors %}<div class="invalid-feedback d-block">{{ form.produkty.errors }}</div>{% endif %}
+        {# Wybrane produkty trafiaja do formularza jako ukryte pola "produkty", tworzone w zadanie_form.js przy zapisie. #}
+        {# Nie renderujemy tu pelnego <select> z tysiacami opcji - to bardzo spowalnialo strone. #}
 
         <hr class="mt-4">
         <h5 class="mb-3">Rozliczenie zadania</h5>
@@ -209,5 +211,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'produkty/js/zadanie_form.js' %}?v=2"></script>
+<script src="{% static 'produkty/js/zadanie_form.js' %}?v=3"></script>
 {% endblock %}
