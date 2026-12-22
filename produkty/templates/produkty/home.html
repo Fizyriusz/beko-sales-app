@@ -18,8 +18,8 @@
 <div class="kafelki">
     <div class="kafelek glowny">
         <div class="etykieta">Prowizja w tym miesiącu</div>
-        <div class="liczba">{{ sumy.miesiac_kwota|kwota }} zł</div>
-        <div class="opis">{{ sumy.miesiac_szt }} szt., bez premii za progi zadań</div>
+        <div class="liczba" id="miesiac-kwota">{{ sumy.miesiac_kwota|kwota }} zł</div>
+        <div class="opis" id="miesiac-opis">{{ sumy.miesiac_szt }} szt., bez premii za progi zadań</div>
     </div>
     <div class="kafelek">
         <div class="etykieta">Ten tydzień</div>
@@ -57,7 +57,14 @@
     const pole = document.getElementById('postep');
     fetch(pole.dataset.url, {credentials: 'same-origin'})
         .then(r => { if (!r.ok || r.redirected) throw new Error(r.status); return r.text(); })
-        .then(html => { pole.innerHTML = html; })
+        .then(html => { pole.innerHTML = html;
+            // Premie z zadan sa liczone w doczytywanym fragmencie - dolicz je do kafelka.
+            const razem = document.getElementById('miesiac-razem');
+            if (razem) {
+                document.getElementById('miesiac-kwota').textContent = razem.dataset.kwota;
+                document.getElementById('miesiac-opis').textContent = razem.dataset.opis;
+            }
+        })
         .catch(() => { pole.innerHTML = '<p class="text-muted">Nie udało się wczytać targetu i zadań. Odśwież stronę.</p>'; });
 })();
 </script>

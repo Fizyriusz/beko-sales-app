@@ -153,6 +153,13 @@ def wynik_zadania(zadanie):
     return wynik
 
 
+def premie_miesiaca(od, do):
+    """Premie zaliczonych zadan konczacych sie w okresie (bez bonusow mnoznika,
+    bo te sa zapisane przy sprzedazy)."""
+    zadania = Zadanie.objects.filter(data_koniec__range=(od, do)).exclude(typ=Zadanie.Typ.MIX_MNOZNIK)
+    return sum((wynik_zadania(z)['premia'] for z in zadania), ZERO)
+
+
 def _sprzedaz_mnoznika(zadanie):
     return Sprzedaz.objects.filter(
         produkt__in=zadanie.produkty.all(),
