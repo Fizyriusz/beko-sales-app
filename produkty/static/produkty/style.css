@@ -1,7 +1,7 @@
 /* ==== Podstawy ==== */
 :root {
     --granat: #002450;
-    --granat-jasny: #0b3a75;
+    --tytul: #002450;
     --akcent: #1d6fd1;
     --akcent-tlo: #e8f1fc;
     --zielony: #14804a;
@@ -10,12 +10,17 @@
     --linia: #dfe4ea;
     --tekst: #1f2933;
     --tekst-2: #566270;
+    --ramka-pola: #c3ccd6;
+    --tor: #e3e8ee;
+    --dzis: #fff8db;
     --promien: 12px;
     --cien: 0 1px 3px rgba(16, 32, 56, 0.08);
     --menu: 260px;
     --naglowek: 60px;
     --bs-primary-rgb: 29, 111, 209;
 }
+
+[data-bs-theme] { --bs-body-bg: var(--karta); --bs-body-color: var(--tekst); }
 
 body {
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
@@ -24,7 +29,7 @@ body {
     color: var(--tekst);
 }
 
-h1, h2, h3, h4, h5 { color: var(--granat); font-weight: 700; }
+h1, h2, h3, h4, h5 { color: var(--tytul); font-weight: 700; }
 .main-content h1:not(.display-1), .main-content h2 { font-size: 1.6rem; }
 .main-content h3 { font-size: 1.25rem; }
 .main-content h4 { font-size: 1.15rem; }
@@ -49,7 +54,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
 .header-title {
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--granat);
+    color: var(--tytul);
 }
 
 .user-greeting {
@@ -63,7 +68,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
     background: none;
     border: none;
     font-size: 24px;
-    color: var(--granat);
+    color: var(--tytul);
     width: 44px;
     height: 44px;
 }
@@ -206,7 +211,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
 
 .form-group { display: flex; flex-direction: column; flex: 1 1 180px; margin-bottom: 12px; }
 .form-group label { margin-bottom: 5px; font-weight: 600; color: var(--tekst-2); font-size: 14px; }
-.form-control, .form-select { border-color: #c3ccd6; }
+.form-control, .form-select { border-color: var(--ramka-pola); }
 .form-check-input { border-color: #7b8794; }
 .form-control:focus, .form-select:focus { border-color: var(--akcent); box-shadow: 0 0 0 3px rgba(29, 111, 209, 0.18); }
 
@@ -267,7 +272,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
     text-decoration: none;
 }
 .nawigacja-miesiac a:hover { background: var(--akcent-tlo); }
-.nawigacja-miesiac span { min-width: 150px; text-align: center; font-weight: 700; color: var(--granat); }
+.nawigacja-miesiac span { min-width: 150px; text-align: center; font-weight: 700; color: var(--tytul); }
 @media (max-width: 575.98px) {
     .nawigacja-miesiac { width: 100%; justify-content: space-between; }
 }
@@ -282,17 +287,17 @@ table, .liczba { font-variant-numeric: tabular-nums; }
     padding: 16px 18px;
 }
 .kafelek .etykieta { font-size: 14px; font-weight: 600; color: var(--tekst-2); }
-.kafelek .liczba { font-size: 1.6rem; font-weight: 700; color: var(--granat); line-height: 1.3; }
+.kafelek .liczba { font-size: 1.6rem; font-weight: 700; color: var(--tytul); line-height: 1.3; }
 .kafelek .opis { font-size: 13px; color: var(--tekst-2); }
 .kafelek.glowny { background: var(--granat); border-color: var(--granat); }
 .kafelek.glowny .liczba { color: #fff; font-size: 1.9rem; }
 .kafelek.glowny .etykieta, .kafelek.glowny .opis { color: #c9d6e6; }
 
 /* ==== Paski postepu ==== */
-.progress { background-color: #e3e8ee; border-radius: 20px; }
+.progress { background-color: var(--tor); border-radius: 20px; }
 .progress-bar { font-weight: 600; min-width: fit-content; padding: 0 6px; }
-.progress-bar.bg-info, .progress-bar.bg-warning { color: var(--tekst); }
-.pasek { height: 10px; border-radius: 10px; background: #e3e8ee; overflow: hidden; margin: 8px 0; }
+.progress-bar.bg-info, .progress-bar.bg-warning { color: #1f2933; }
+.pasek { height: 10px; border-radius: 10px; background: var(--tor); overflow: hidden; margin: 8px 0; }
 .pasek > div { height: 100%; border-radius: 10px; background: var(--akcent); }
 .pasek > div.gotowe { background: var(--zielony); }
 
@@ -341,7 +346,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
     box-shadow: var(--cien);
     padding: 16px 18px;
 }
-.zadanie-karta .nazwa { font-weight: 700; color: var(--granat); text-decoration: none; overflow-wrap: anywhere; }
+.zadanie-karta .nazwa { font-weight: 700; color: var(--tytul); text-decoration: none; overflow-wrap: anywhere; }
 .zadanie-karta .nazwa:hover { text-decoration: underline; }
 .zadanie-karta .akcje { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
 
@@ -356,7 +361,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
 .sales-count { margin-top: 4px; line-height: 1.35; }
 .sales-count .kwota { font-weight: 700; color: var(--zielony); }
 .empty-day { background-color: var(--tlo); }
-.today { background-color: #fff8db; box-shadow: inset 0 0 0 2px #e0b100; }
+.today { background-color: var(--dzis); box-shadow: inset 0 0 0 2px #e0b100; }
 @media (max-width: 767.98px) {
     .calendar td { height: 72px; }
     .calendar th { font-size: 12px; }
@@ -369,7 +374,7 @@ table, .liczba { font-variant-numeric: tabular-nums; }
 /* ==== Filtry ==== */
 .filter-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .filter-form .form-group { margin-bottom: 0; }
-details > summary { cursor: pointer; font-weight: 600; color: var(--granat); }
+details > summary { cursor: pointer; font-weight: 600; color: var(--tytul); }
 
 /* ==== Lista TOP ==== */
 .autocomplete-suggestions {
@@ -377,8 +382,8 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--granat); }
     top: 100%;
     left: 0;
     right: 0;
-    background: #fff;
-    border: 1px solid #ced4da;
+    background: var(--karta);
+    border: 1px solid var(--linia);
     border-radius: 8px;
     z-index: 1000;
     max-height: 200px;
@@ -388,10 +393,76 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--granat); }
 .autocomplete-suggestion { padding: 10px 12px; cursor: pointer; font-size: 14px; }
 .autocomplete-suggestion:hover, .autocomplete-suggestion.active { background-color: var(--akcent); color: #fff; }
 .position-number { display: inline-block; text-align: right; font-size: 1.1rem; color: var(--tekst-2); }
-.btn-move-up, .btn-move-down { background-color: #f8f9fa; color: var(--tekst-2); }
-.btn-move-up:hover, .btn-move-down:hover { background-color: #e2e6ea; }
+.btn-move-up, .btn-move-down { background-color: var(--tlo); color: var(--tekst-2); }
+.btn-move-up:hover, .btn-move-down:hover { background-color: var(--linia); }
+
+/* ==== Wpisywanie sprzedazy ==== */
+.pozycja-koszyka {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--linia);
+}
+.pozycja-koszyka .model { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pozycja-koszyka .ile { min-width: 28px; text-align: center; font-weight: 700; }
+.pozycja-koszyka button { width: 44px; height: 44px; padding: 0; font-size: 1.1rem; }
+.autocomplete-suggestions.duze { max-height: 320px; }
+.autocomplete-suggestions.duze .autocomplete-suggestion { padding: 12px; font-size: 15px; }
+.przycisk-motywu { width: 44px; height: 44px; border: none; background: none; color: var(--tekst-2); font-size: 18px; }
+
+/* ==== Tryb ciemny ==== */
+[data-bs-theme="dark"] {
+    --granat: #0c2747;
+    --tytul: #e6edf6;
+    --akcent: #3b82e0;
+    --akcent-tlo: #1c3350;
+    --zielony: #4fc48a;
+    --tlo: #10161e;
+    --karta: #1a222d;
+    --linia: #303b49;
+    --tekst: #dde4ec;
+    --tekst-2: #a3b0bf;
+    --ramka-pola: #4a586a;
+    --tor: #303b49;
+    --dzis: #3a3312;
+    --cien: none;
+    --bs-light-rgb: 38, 48, 61;
+    --bs-link-color: #7db4f5;
+    --bs-link-color-rgb: 125, 180, 245;
+    --bs-link-hover-color-rgb: 165, 205, 250;
+    --bs-border-color: #303b49;
+}
+[data-bs-theme="dark"] .bg-white { background-color: var(--karta) !important; }
+[data-bs-theme="dark"] .bg-light.text-dark { color: var(--tekst) !important; }
+[data-bs-theme="dark"] .text-success { color: #5fd39a !important; }
+[data-bs-theme="dark"] .text-danger { color: #ff8b8b !important; }
+[data-bs-theme="dark"] .text-primary { color: #7db4f5 !important; }
+[data-bs-theme="dark"] .dolny-pasek .aktywny, [data-bs-theme="dark"] .nawigacja-miesiac a,
+[data-bs-theme="dark"] .skrot i { color: #7db4f5; }
+[data-bs-theme="dark"] .btn-outline-secondary, [data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: #c3cdd8; --bs-btn-border-color: #5b6a7c;
+}
+[data-bs-theme="dark"] .btn-outline-primary { --bs-btn-color: #7db4f5; --bs-btn-border-color: #3b82e0; }
+[data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: #ff8b8b; --bs-btn-border-color: #a94a52; }
+[data-bs-theme="dark"] .btn-outline-success { --bs-btn-color: #5fd39a; --bs-btn-border-color: #2f7d57; }
+[data-bs-theme="dark"] .table-light { --bs-table-bg: #26303d; --bs-table-color: #dde4ec; --bs-table-border-color: #303b49; }
+[data-bs-theme="dark"] .table-success { --bs-table-bg: #17352a; }
+[data-bs-theme="dark"] .table-warning { --bs-table-bg: #3a3312; }
+[data-bs-theme="dark"] .table-danger { --bs-table-bg: #40222a; }
+[data-bs-theme="dark"] .table-info { --bs-table-bg: #16343f; }
+[data-bs-theme="dark"] :is(.table-success, .table-warning, .table-danger, .table-info) {
+    --bs-table-color: #dde4ec; --bs-table-border-color: #303b49;
+    --bs-table-striped-bg: var(--bs-table-bg); --bs-table-striped-color: #dde4ec;
+    --bs-table-hover-color: #dde4ec; color: #dde4ec;
+}
 
 @media print {
     .header, .sidebar, .dolny-pasek { display: none !important; }
     #container, .main-content { padding: 0 !important; }
 }
+
+.wiersz-sprzedazy { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--linia); }
+.wiersz-sprzedazy:last-child { border-bottom: none; }
+.opis-sprzedazy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wiersz-sprzedazy .btn { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }

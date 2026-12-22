@@ -76,7 +76,7 @@
                             </div>
                         </div>
                         {% if postep.suma.brakuje_beko %}
-                        <small class="text-muted">Do celu brakuje {{ postep.suma.brakuje_beko }} szt.</small>
+                        <small class="text-muted">Do celu brakuje {{ postep.suma.brakuje_beko }} szt.{% include "produkty/_tempo.html" with tempo=postep.tempo dziennie=postep.tempo.dziennie.beko %}</small>
                         {% else %}
                         <small class="text-success"><i class="fas fa-check"></i> Target osiągnięty</small>
                         {% endif %}
@@ -100,7 +100,7 @@
                             </div>
                         </div>
                         {% if postep.suma.brakuje_whirlpool %}
-                        <small class="text-muted">Do celu brakuje {{ postep.suma.brakuje_whirlpool }} szt.</small>
+                        <small class="text-muted">Do celu brakuje {{ postep.suma.brakuje_whirlpool }} szt.{% include "produkty/_tempo.html" with tempo=postep.tempo dziennie=postep.tempo.dziennie.whirlpool %}</small>
                         {% else %}
                         <small class="text-success"><i class="fas fa-check"></i> Target osiągnięty</small>
                         {% endif %}
@@ -134,7 +134,7 @@
 
         <!-- Rozbicie miesięczne -->
         <div class="card">
-            <div class="card-header bg-light">Przebieg miesięczny</div>
+            <div class="card-header">Przebieg miesięczny</div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-bordered mb-0 align-middle">

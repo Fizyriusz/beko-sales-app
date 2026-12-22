@@ -1,4 +1,5 @@
 {% extends 'produkty/base.html' %}
+{% load static %}
 
 {% block title %}Rejestracja Sprzedaży{% endblock %}
 
@@ -11,23 +12,33 @@
             <label for="data_sprzedazy">Data sprzedaży</label>
             <input type="date" class="form-control" id="data_sprzedazy" name="data_sprzedazy" value="{% if today %}{{ today }}{% endif %}" required>
         </div>
-        <div class="form-group">
-            <label for="modele_sprzedazy">Sprzedane modele, każdy w nowej linii</label>
-            <textarea id="modele_sprzedazy" name="modele_sprzedazy" class="form-control" rows="8" autocapitalize="characters" autocomplete="off" spellcheck="false" required>{% if prefilled_model %}{{ prefilled_model }}{% endif %}</textarea>
-            <div class="form-text" id="licznik-modeli" aria-live="polite"></div>
+        <div class="form-group position-relative">
+            <label for="szukaj-modelu">Dodaj model</label>
+            <input type="text" id="szukaj-modelu" class="form-control form-control-lg" data-url="{% url 'produkty:modele_json' %}" placeholder="Wpisz kawałek nazwy, np. CEG85" autocapitalize="characters" autocomplete="off" spellcheck="false">
         </div>
+        <div id="koszyk" class="mb-3" aria-live="polite"></div>
+        <details class="mb-3" id="wklejanie">
+            <summary>Wklej kilka modeli naraz</summary>
+        <div class="form-group mt-2">
+            <label for="modele_sprzedazy">Każdy model w nowej linii. Dwie sztuki to dwie linie.</label>
+            <textarea id="modele_sprzedazy" name="modele_sprzedazy" class="form-control" rows="8" autocapitalize="characters" autocomplete="off" spellcheck="false">{% if prefilled_model %}{{ prefilled_model }}{% endif %}</textarea>
+        </div>
+        </details>
         <!-- Pytanie o zestaw: pokazuje sie tylko, gdy w wybranym dniu trwa zadanie zestawowe. -->
         <div id="zestawy-sekcja" class="border rounded p-3 mb-3" style="display:none;">
             <p class="fw-bold mb-2">Zadania zestawowe w tym dniu</p>
             <div id="zestawy-lista"></div>
         </div>
-        <button type="submit" class="btn btn-primary btn-lg w-100">Zapisz sprzedaż</button>
+        <div class="text-danger mb-2" id="blad-sprzedazy" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-lg w-100" id="zapisz-sprzedaz">Zapisz sprzedaż</button>
     </form>
     {{ zadania_zestawowe|json_script:"zadania-zestawowe" }}
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'produkty/js/podpowiedzi.js' %}?v=1"></script>
+<script src="{% static 'produkty/js/sprzedaz.js' %}?v=1"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const zadania = JSON.parse(document.getElementById('zadania-zestawowe').textContent || '[]');
@@ -90,16 +101,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     dataInput.addEventListener('change', rysuj);
     rysuj();
-
-    // Podpowiedz, ile sztuk zostanie zapisanych (jedna niepusta linia = jedna sztuka).
-    const modele = document.getElementById('modele_sprzedazy');
-    const licznik = document.getElementById('licznik-modeli');
-    function policz() {
-        const ile = modele.value.split('\n').filter(l => l.trim()).length;
-        licznik.textContent = ile ? 'Do zapisania: ' + ile + ' szt.' : 'Ten sam model wpisz tyle razy, ile sztuk sprzedano.';
-    }
-    modele.addEventListener('input', policz);
-    policz();
 });
 </script>
 {% endblock %}

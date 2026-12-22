@@ -1,0 +1,64 @@
+{% extends 'produkty/base.html' %}
+{% load produkty_tags %}
+
+{% block title %}Prognoza wypłaty{% endblock %}
+
+{% block content %}
+<h1 class="mb-3">Prognoza wypłaty: {{ miesiac }}</h1>
+
+{% if p.rozliczony %}
+<div class="alert alert-info">Ten miesiąc jest już rozliczony. Oficjalna kwota jest w <a href="{% url 'produkty:rozliczenia' %}">Rozliczeniach</a>.</div>
+{% endif %}
+
+<div class="kafelki">
+    <div class="kafelek glowny">
+        <div class="etykieta">Przy obecnym tempie</div>
+        <div class="liczba">ok. {{ p.tempo|kwota:0 }} zł</div>
+        <div class="opis">jeśli do końca miesiąca będziesz sprzedawać tak jak dotąd</div>
+    </div>
+    <div class="kafelek">
+        <div class="etykieta">Gdyby miesiąc skończył się dziś</div>
+        <div class="liczba">ok. {{ p.dzis|kwota:0 }} zł</div>
+        <div class="opis">minęło {{ p.dni_minelo }} z {{ p.dni_razem }} dni pracy{% if p.szacunek_dni %} (szacunek, brak grafiku){% endif %}</div>
+    </div>
+</div>
+
+<h2>Z czego się składa</h2>
+<table>
+    <thead><tr><th>Składnik</th><th class="text-end">Dziś</th><th class="text-end">Przy tym tempie</th></tr></thead>
+    <tbody>
+        {% for m in p.marki.values %}
+        <tr>
+            <td><strong>{{ m.nazwa }}</strong>{% if m.cel %}<div class="small text-muted">target {{ m.cel }} szt.</div>{% endif %}</td>
+            {% include 'produkty/_prognoza_komorka.html' with w=m.dzis %}
+            {% include 'produkty/_prognoza_komorka.html' with w=m.tempo %}
+        </tr>
+        {% endfor %}
+        <tr>
+            <td><strong>Zadania</strong><div class="small text-muted">tylko już zaliczone</div></td>
+            <td class="text-end text-nowrap">{{ p.zadania|kwota }} zł</td>
+            <td class="text-end text-nowrap">{{ p.zadania|kwota }} zł</td>
+        </tr>
+        {% if p.godziny %}
+        <tr>
+            <td><strong>Godziny</strong><div class="small text-muted">{{ p.godziny.liczba }} h w grafiku po {{ p.godziny.stawka|kwota }} zł</div></td>
+            <td class="text-end text-nowrap">{{ p.godziny.dzis|kwota }} zł</td>
+            <td class="text-end text-nowrap">{{ p.godziny.tempo|kwota }} zł</td>
+        </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+{% if p.wyrownanie %}
+<div class="alert alert-success">Przy tym tempie wyrobisz cel kwartału. Możliwe wyrównanie: <strong>ok. {{ p.wyrownanie|kwota:0 }} zł</strong> ponad kwotę powyżej.</div>
+{% endif %}
+
+<h2>Jak to liczę</h2>
+<ul>
+    <li>To szacunek ze sprzedaży wpisanej w aplikacji. Czego nie wpiszesz, tego tu nie ma.</li>
+    <li>Za markę: do 80% targetu połowa kwoty, powyżej 80% i poniżej 100% cztery piąte, od 100% całość.</li>
+    <li>Drobne AGD (SDA) liczy się w zadaniach, nie w targecie.</li>
+    {% if p.brak_celu %}<li><strong>Nie znam targetu na ten miesiąc</strong> dla co najmniej jednej marki, więc przyjmuję dla niej pełną kwotę.</li>{% endif %}
+    {% if not p.godziny %}<li><strong>Bez wynagrodzenia za godziny:</strong> {% if p.brak_stawki %}w żadnym rozliczeniu nie ma stawki za godzinę{% else %}nie ma <a href="{% url 'produkty:grafik' %}">grafiku</a> na ten miesiąc{% endif %}.</li>{% endif %}
+</ul>
+{% endblock %}

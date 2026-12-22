@@ -1,0 +1,1 @@
+{% if tempo %}{% if dziennie %}<br>Potrzeba <strong>{{ dziennie }} szt. dziennie</strong>, zostało dni pracy: {{ tempo.dni }}{% if tempo.szacunek %} (szacunek, brak grafiku){% endif %}{% elif not tempo.dni %}<br>W grafiku nie ma już dni pracy w tym kwartale{% endif %}{% endif %}
