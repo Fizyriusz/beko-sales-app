@@ -13,7 +13,7 @@
             <a href="{% url 'produkty:calendar' next_year next_month %}" aria-label="Następny miesiąc"><i class="fas fa-chevron-right"></i></a>
         </div>
     </div>
-    <p class="mb-2">W tym miesiącu: <strong>{{ suma_sztuk }} szt.</strong>, prowizja <strong>{{ suma_prowizji|kwota }} zł</strong></p>
+    <p class="mb-2">W tym miesiącu: <strong>{{ suma_sztuk }} szt.</strong>, prowizja <strong>{{ suma_prowizji|kwota }} zł</strong>{% if premie %} + premie z zadań <strong>{{ premie|kwota }} zł</strong>{% endif %}</p>
 
     <div class="d-flex flex-wrap gap-3 mb-2 small">
         <span><span class="badge bg-success">Otwarty</span> dzień pracy otwarty</span>

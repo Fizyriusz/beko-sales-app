@@ -1,4 +1,5 @@
 {% load produkty_tags %}
+{% if prognoza.premie %}<span id="miesiac-razem" hidden data-kwota="{{ miesiac.razem|kwota }} zł" data-opis="{{ miesiac.szt }} szt.: sprzedaż {{ miesiac.sprzedaz|kwota:0 }} zł + premie z zadań {{ prognoza.premie|kwota:0 }} zł"></span>{% endif %}
 {% if not prognoza.rozliczony %}
 <a class="kafelek d-block text-decoration-none mb-3" href="{% url 'produkty:prognoza' %}">
     <div class="etykieta">Prognoza wypłaty za ten miesiąc</div>

@@ -18,7 +18,7 @@
             <strong>{{ sale.produkt.model }}</strong>
             <div class="small text-muted">{{ sale.produkt.marka }}{% if user.is_staff and sale.user %} · {{ sale.user.username }}{% endif %}</div>
         </div>
-        <div class="text-end text-nowrap">{{ sale.liczba_sztuk }} szt.<div class="small text-muted">{{ sale.total_commission|kwota }} zł</div></div>
+        <div class="text-end text-nowrap">{{ sale.liczba_sztuk }} szt.<div class="small text-muted">{% if not sale.total_commission and sale.produkt_id in produkty_sda %}płatne w zadaniu{% else %}{{ sale.total_commission|kwota }} zł{% endif %}</div></div>
         {% if user.is_staff or sale.user_id == user.id %}
         <div class="d-flex gap-2">
             <a href="{% url 'produkty:sprzedaz_edytuj' sale.id %}" class="btn btn-outline-secondary" aria-label="Popraw {{ sale.produkt.model }}" title="Popraw"><i class="fas fa-pen"></i></a>

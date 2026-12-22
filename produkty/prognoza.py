@@ -15,7 +15,7 @@ from .models import (
     RozliczenieMiesieczne, Sprzedaz, Zadanie,
 )
 from .rozliczenia import mnoznik_wyplaty, podsumowanie_kwartalu
-from .zadania_logika import wynik_zadania
+from .zadania_logika import premie_miesiaca
 
 ZERO = Decimal('0')
 # Dni z takim wpisem w notatce grafiku nie sa dniami sprzedazy.
@@ -137,11 +137,9 @@ def prognoza_miesiaca(user, dzis, pracownicy=None, cele=None):
         m['tempo'] = wariant(m, mnoznik_tempa)
 
     # Premia za zadanie liczy sie w miesiacu, w ktorym zadanie sie konczy.
-    zadania = ZERO
-    for z in Zadanie.objects.filter(data_koniec__range=(od, do)).exclude(typ=Zadanie.Typ.MIX_MNOZNIK):
-        zadania += wynik_zadania(z)['premia']
-    zadania += Sprzedaz.objects.filter(user=user, data_sprzedazy__range=(od, dzis)).aggregate(
-        s=Sum('prowizja'))['s'] or ZERO
+    premie = premie_miesiaca(od, do)
+    zadania = premie + (Sprzedaz.objects.filter(user=user, data_sprzedazy__range=(od, dzis)).aggregate(
+        s=Sum('prowizja'))['s'] or ZERO)
 
     stawka = next((r.stawka for r in rozliczenia if r.stawka), None)
     grafik = GrafikPracy.objects.filter(user=user, data__range=(od, do)).aggregate(
@@ -158,6 +156,7 @@ def prognoza_miesiaca(user, dzis, pracownicy=None, cele=None):
     return {
         'marki': marki,
         'zadania': zadania,
+        'premie': premie,
         'godziny': godziny,
         'brak_stawki': not stawka,
         'dzis': suma('dzis'),

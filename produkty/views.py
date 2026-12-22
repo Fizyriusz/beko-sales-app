@@ -3,7 +3,7 @@ from django.contrib import messages
 from .models import Produkt, Sprzedaz, Zadanie, Ekspozycja, GrupaProduktowa, Marka, KlientCounter, DzienPracy, GrafikPracy, PunktChecklisty, OdpowiedzChecklisty, TopGroup, TopSubGroup, TopListEntry, Alejka, MiejsceProduktu, ObiektMapy, Hala, TargetHali, \
 GRUPA_BEKO_MARKI, GRUPA_WHIRLPOOL_MARKI
 from . import prognoza as prognoza_mod, rozliczenia as rozliczenia_mod, zadania_json, zadania_logika
-from .models import RozliczenieMiesieczne
+from .models import PozycjaSDA, RozliczenieMiesieczne
 from .models import ZestawSprzedazy
 from .forms import RozliczenieForm, ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
 import openpyxl
@@ -93,8 +93,15 @@ def home_postep(request):
         zadania_logika.postep_zadania(z)
         for z in Zadanie.objects.filter(data_start__lte=today, data_koniec__gte=today).order_by('data_koniec', 'nazwa')
     ]
+    prognoza_dane = _prognoza(request.user, today, target)
+    miesiac = Sprzedaz.objects.filter(
+        data_sprzedazy__year=today.year, data_sprzedazy__month=today.month
+    ).aggregate(szt=Sum('liczba_sztuk'), sprzedaz=Sum(
+        F('liczba_sztuk') * F('produkt__stawka') + F('prowizja'), output_field=models.DecimalField()))
+    miesiac = {k: v or 0 for k, v in miesiac.items()}
+    miesiac['razem'] = miesiac['sprzedaz'] + prognoza_dane['premie']
     return render(request, 'produkty/_home_postep.html', {
-        'target': target, 'zadania': zadania, 'prognoza': _prognoza(request.user, today, target),
+        'target': target, 'zadania': zadania, 'prognoza': prognoza_dane, 'miesiac': miesiac,
     })
 
 
@@ -1535,6 +1542,8 @@ def calendar_view(request, year=None, month=None):
         'sales_by_day': sales_by_day,
         'suma_sztuk': sum(d['total_items'] or 0 for d in sales_by_day.values()),
         'suma_prowizji': sum(d['total_commission'] or 0 for d in sales_by_day.values()),
+        'premie': zadania_logika.premie_miesiaca(
+            first_day_of_month.date(), next_month_date.date() - timedelta(days=1)),
         'work_days': work_days,
         'today': today,
         'prev_year': prev_month_date.year,
@@ -1561,6 +1570,10 @@ def daily_sales_view(request, year, month, day):
 
     context = {
         'date_of_sales': date_of_sales,
+        # Drobne AGD: pieniadze sa w zadaniu, nie w stawce produktu.
+        'produkty_sda': set(PozycjaSDA.objects.filter(
+            zadanie__data_start__lte=date_of_sales, zadanie__data_koniec__gte=date_of_sales,
+        ).values_list('produkt_id', flat=True)),
         'sales': sales,
         'total_items': totals['total_items_sum'],
         'total_commission': totals['total_commission_sum'],

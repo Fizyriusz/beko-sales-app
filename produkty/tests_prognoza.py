@@ -84,6 +84,19 @@ class PrognozaTestCase(Baza):
         self.assertEqual(p['zadania'], Decimal('7'))
         self.assertEqual((p['marki']['WH']['sztuki'], p['marki']['WH']['kwota']), (3, 0))
 
+    def test_premia_sda_widoczna_na_glownej_w_kalendarzu_i_dniu(self):
+        dzis = date.today()
+        z = Zadanie.objects.create(nazwa='SDA', typ='SDA_PUNKTY', data_start=dzis.replace(day=1),
+                                   data_koniec=dzis, sda_prog_podstawowy=1)
+        sda = Produkt.objects.create(model='S1', marka='BEKO', stawka=0, grupa_towarowa='X')
+        PozycjaSDA.objects.create(zadanie=z, produkt=sda, punkty=1, stawka_podstawowa=7)
+        self.sprzedaj(sda, 1, dzis)
+        self.sprzedaj(self.beko, 1, dzis)
+        self.assertContains(self.client.get(reverse('produkty:home_postep')), 'data-kwota="17,00 zł"')
+        self.assertContains(self.client.get(reverse('produkty:calendar')), 'premie z zadań <strong>7,00 zł')
+        self.assertContains(self.client.get(reverse('produkty:daily_sales', args=[dzis.year, dzis.month, dzis.day])),
+                            'płatne w zadaniu', count=1)
+
     def test_strony(self):
         self.assertContains(self.client.get(reverse('produkty:prognoza')), 'Bez wynagrodzenia za godziny')
         self.assertContains(self.client.get(reverse('produkty:home_postep')), 'Prognoza wypłaty')
