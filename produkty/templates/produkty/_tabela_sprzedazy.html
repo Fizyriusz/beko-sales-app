@@ -1,0 +1,28 @@
+{% load produkty_tags %}
+{% if wiersze %}
+<details class="mb-3" open>
+    <summary class="mb-2">{{ tytul }}: {{ suma.sztuki }} szt., {{ suma.prowizja|kwota }} zł</summary>
+    <table>
+        <thead>
+            <tr>
+                <th>Model</th>
+                <th>Marka</th>
+                <th class="text-end">Sztuki</th>
+                <th class="text-end">Stawka</th>
+                <th class="text-end">Prowizja</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in wiersze %}
+            <tr>
+                <td><strong>{{ s.produkt__model }}</strong></td>
+                <td>{{ s.produkt__marka }}</td>
+                <td class="text-end">{{ s.liczba_sztuk }}</td>
+                <td class="text-end text-nowrap">{{ s.produkt__stawka|kwota }} zł</td>
+                <td class="text-end text-nowrap">{{ s.suma_prowizji|kwota }} zł</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</details>
+{% endif %}

@@ -52,36 +52,50 @@ def home(request):
     # Znajdź ostatni dzień miesiąca
     end_of_month = (start_of_month + timedelta(days=32)).replace(day=1) - timedelta(days=1)
 
-    sprzedaz_tygodniowa = Sprzedaz.objects.filter(data_sprzedazy__range=[start_of_week, end_of_week])
-    sprzedaz_miesieczna = Sprzedaz.objects.filter(data_sprzedazy__range=[start_of_month, end_of_month])
+    # Dzis, tydzien i miesiac liczone jednym zapytaniem.
+    prowizja = F('liczba_sztuk') * F('produkt__stawka') + F('prowizja')
+    okresy = {
+        'dzis': (today, today),
+        'tydzien': (start_of_week, end_of_week),
+        'miesiac': (start_of_month, end_of_month),
+    }
+    agregaty = {}
+    for nazwa, zakres in okresy.items():
+        w_okresie = Q(data_sprzedazy__range=zakres)
+        agregaty[f'{nazwa}_szt'] = Sum('liczba_sztuk', filter=w_okresie)
+        agregaty[f'{nazwa}_kwota'] = Sum(prowizja, filter=w_okresie, output_field=models.DecimalField())
+    sumy = Sprzedaz.objects.filter(
+        data_sprzedazy__range=(min(start_of_week, start_of_month), max(end_of_week, end_of_month))
+    ).aggregate(**agregaty)
 
-    # Obliczanie sum prowizji
-    tygodniowa_suma = sprzedaz_tygodniowa.aggregate(
-        total=Sum(F('liczba_sztuk') * F('produkt__stawka') + F('prowizja'), output_field=models.DecimalField())
-    )['total'] or Decimal('0.00')
-
-    miesieczna_suma = sprzedaz_miesieczna.aggregate(
-        total=Sum(F('liczba_sztuk') * F('produkt__stawka') + F('prowizja'), output_field=models.DecimalField())
-    )['total'] or Decimal('0.00')
-
-
-    # Pobierz licznik klientów na dziś
     licznik, _ = KlientCounter.objects.get_or_create(data=today)
 
-    najczesciej_sprzedawane = Sprzedaz.objects.filter(
-        data_sprzedazy__gte=start_of_month
-    ).values('produkt__model').annotate(
-        liczba_sztuk=Sum('liczba_sztuk')
-    ).order_by('-liczba_sztuk')[:5]
-
     context = {
-        'najczesciej_sprzedawane': najczesciej_sprzedawane,
-        'tygodniowa_suma': tygodniowa_suma,
-        'miesieczna_suma': miesieczna_suma,
+        'sumy': {k: v or 0 for k, v in sumy.items()},
         'licznik_klientow': licznik.liczba_klientow,
+        'today': today,
     }
 
     return render(request, 'produkty/home.html', context)
+
+
+@login_required
+def home_postep(request):
+    """Fragment strony glownej: target i trwajace zadania.
+
+    Doczytywany osobno po otwarciu strony, bo wymaga wielu zapytan do bazy,
+    a przycisk rejestracji sprzedazy ma byc dostepny od razu.
+    """
+    today = datetime.now().date()
+    hala = request.user.hale.filter(aktywna=True).first()
+    target = _postep_kwartalu(hala, today.year, TargetHali.kwartal_dla_miesiaca(today.month)) if hala else None
+    zadania = [
+        zadania_logika.postep_zadania(z)
+        for z in Zadanie.objects.filter(data_start__lte=today, data_koniec__gte=today).order_by('data_koniec', 'nazwa')
+    ]
+    return render(request, 'produkty/_home_postep.html', {'target': target, 'zadania': zadania})
+
+
 # Ustaw logger
 logger = logging.getLogger(__name__)
 
@@ -630,10 +644,15 @@ def ekspozycja_summary(request):
         'dane_podsumowania': dane_podsumowania,
     })
 
-@login_required
+@staff_member_required
 def reset_sprzedaz(request):
+    """Kasuje cala sprzedaz wszystkich kont - tylko admin i po wpisaniu slowa USUN."""
     if request.method == 'POST':
+        if request.POST.get('potwierdzenie', '').strip().upper() not in ('USUŃ', 'USUN'):
+            messages.error(request, 'Nic nie usunięto. Aby skasować sprzedaż, wpisz słowo USUŃ.')
+            return redirect('produkty:podsumowanie_sprzedazy')
         Sprzedaz.objects.all().delete()
+        messages.success(request, 'Usunięto całą sprzedaż.')
         return redirect('produkty:podsumowanie_sprzedazy')
     return redirect('produkty:podsumowanie_sprzedazy')
 
@@ -838,10 +857,10 @@ def zadania_view(request, year, month):
     next_month_date = (first_day_of_month + timedelta(days=32)).replace(day=1)
 
     context = {
-        'zadania': zadania,
+        'zadania': [zadania_logika.postep_zadania(z) for z in zadania],
         'year': year,
         'month': month,
-        'month_name': calendar.month_name[month],
+        'month_name': MIESIACE_PL[month],
         'prev_year': prev_month_date.year,
         'prev_month': prev_month_date.month,
         'next_year': next_month_date.year,
@@ -1027,7 +1046,7 @@ def szczegoly_zadania(request, zadanie_id):
         data_sprzedazy__range=(zadanie.data_start, zadanie.data_koniec)
     )
 
-    wynik = zadania_logika.wynik_zadania(zadanie)
+    wynik = zadania_logika.postep_zadania(zadanie)
     postep = wynik['wynik']
     prog_1_status = bool(wynik['prog_1'] and postep >= wynik['prog_1'])
     prog_2_status = bool(wynik['prog_2'] and postep >= wynik['prog_2'])
@@ -1442,9 +1461,11 @@ def calendar_view(request, year=None, month=None):
     context = {
         'year': year,
         'month': month,
-        'month_name': calendar.month_name[month],
+        'month_name': MIESIACE_PL[month],
         'month_days': month_days,
         'sales_by_day': sales_by_day,
+        'suma_sztuk': sum(d['total_items'] or 0 for d in sales_by_day.values()),
+        'suma_prowizji': sum(d['total_commission'] or 0 for d in sales_by_day.values()),
         'work_days': work_days,
         'today': today,
         'prev_year': prev_month_date.year,

@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django.urls import reverse
 from django.utils.formats import localize
 from django.utils.html import escape
@@ -9,6 +11,17 @@ register = template.Library()
 @register.filter
 def get_item(dictionary, key):
     return dictionary.get(key)
+
+
+@register.filter
+def kwota(wartosc, miejsca=2):
+    """Kwota czytelna dla czlowieka: 33107 -> '33 107,00' (twarda spacja co tysiac)."""
+    try:
+        tekst = f'{Decimal(str(wartosc or 0)):,.{int(miejsca)}f}'
+    except (InvalidOperation, ValueError):
+        return wartosc
+    return tekst.replace(',', '\u00a0').replace('.', ',')
+
 
 @register.simple_tag(takes_context=True)
 def query_transform(context, **kwargs):

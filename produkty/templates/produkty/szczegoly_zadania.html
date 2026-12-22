@@ -19,8 +19,8 @@
                 {% elif zadanie.typ == 'SDA_PUNKTY' %}<strong>Punkty SDA:</strong> {{ postep }} pkt
                 (ekspresy z gwarancją: {{ wynik.sda.ekspresy }}{% if zadanie.sda_min_ekspresow %} / {{ zadanie.sda_min_ekspresow }}{% endif %})
                 {% else %}<strong>Sprzedano:</strong> {{ postep }} sztuk{% endif %}
-                {% if wynik.premia %}<br><strong>Zarobek z zadania:</strong> {{ wynik.premia }} zł{% endif %}
             </p>
+            {% if wynik.cel %}<div class="mb-3">{% include 'produkty/_postep_zadania.html' with p=wynik %}</div>{% endif %}
 
             <div>
                 {% if wynik.prog_1 %}

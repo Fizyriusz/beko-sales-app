@@ -1,0 +1,9 @@
+{% load l10n %}
+<div class="kafelek">
+    <div class="etykieta">{{ nazwa }}</div>
+    <div class="liczba">{{ real }}{% if cel %} / {{ cel }}{% endif %} szt.</div>
+    {% if proc is not None %}
+    <div class="pasek"><div class="{% if proc >= 100 %}gotowe{% endif %}" style="width: {% if proc > 100 %}100{% else %}{{ proc|unlocalize }}{% endif %}%"></div></div>
+    <div class="opis">{{ proc }}%{% if brakuje %}, brakuje {{ brakuje }} szt.{% else %}, cel osiągnięty{% endif %}</div>
+    {% else %}<div class="opis">Brak celu na ten kwartał</div>{% endif %}
+</div>

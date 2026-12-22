@@ -1,0 +1,11 @@
+{% load produkty_tags %}{# Pasek postepu zadania; p = wynik zadania_logika.postep_zadania #}
+{% if p.cel %}
+<div class="pasek"><div class="{% if p.wykonane %}gotowe{% endif %}" style="width: {{ p.procent }}%"></div></div>
+<div class="d-flex justify-content-between flex-wrap column-gap-3 small">
+    <span><strong>{{ p.wynik }}</strong> z {{ p.cel }} {{ p.jednostka }}</span>
+    <span>{% if p.brakuje %}brakuje {{ p.brakuje }} {{ p.jednostka }}{% if p.cel_premia %} do premii {{ p.cel_premia|kwota:0 }} zł{% endif %}{% else %}<span class="text-success fw-bold">{% if p.progi|length > 1 %}Wszystkie progi zaliczone{% else %}Próg zaliczony{% endif %}</span>{% endif %}</span>
+</div>
+{% else %}
+<div class="small mt-2">Sprzedano <strong>{{ p.wynik }}</strong> {{ p.jednostka }} <span class="text-muted">(zadanie bez progu)</span></div>
+{% endif %}
+{% if p.premia or p.bonus_mnoznik %}<div class="small text-success fw-bold mt-1">Zarobione: {% if p.premia %}{{ p.premia|kwota }}{% else %}{{ p.bonus_mnoznik|kwota }}{% endif %} zł</div>{% endif %}

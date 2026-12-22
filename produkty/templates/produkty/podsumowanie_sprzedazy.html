@@ -1,125 +1,83 @@
 {% extends 'produkty/base.html' %}
-{% load l10n %}
+{% load l10n produkty_tags %}
 
 {% block title %}Podsumowanie Sprzedaży{% endblock %}
 
 {% block content %}
-<h1>Podsumowanie Sprzedaży</h1>
-
-<div class="filter-container">
-    <h3>Filtruj sprzedaż:</h3>
-    <div class="month-navigation">
-        <a href="?data_od={{ prev_month_data_od }}&data_do={{ prev_month_data_do }}" class="btn-month-nav">&laquo; Poprzedni</a>
-        <span class="current-month">{{ data_od|date:"F Y" }}</span>
-        <a href="?data_od={{ next_month_data_od }}&data_do={{ next_month_data_do }}" class="btn-month-nav">Następny &raquo;</a>
+<div class="pasek-tytulu">
+    <h1>Podsumowanie sprzedaży</h1>
+    <div class="nawigacja-miesiac">
+        <a href="?data_od={{ prev_month_data_od }}&data_do={{ prev_month_data_do }}" aria-label="Poprzedni miesiąc"><i class="fas fa-chevron-left"></i></a>
+        <span>{{ data_od|date:"F Y" }}</span>
+        <a href="?data_od={{ next_month_data_od }}&data_do={{ next_month_data_do }}" aria-label="Następny miesiąc"><i class="fas fa-chevron-right"></i></a>
     </div>
+</div>
 
-    <form method="get" action="" class="filter-form">
+<!-- Rozbicie zarobku: sprzedaż / zadania / suma -->
+<div class="kafelki">
+    <div class="kafelek glowny">
+        <div class="etykieta">Razem zarobione</div>
+        <div class="liczba">{{ suma_calkowita|kwota }} zł</div>
+        <div class="opis">{{ liczba_sztuk }} sprzedanych sztuk</div>
+    </div>
+    <div class="kafelek">
+        <div class="etykieta">Ze sprzedaży</div>
+        <div class="liczba">{{ prowizja_ze_sprzedazy|kwota }} zł</div>
+        <div class="opis">stawki bazowe modeli</div>
+    </div>
+    <div class="kafelek">
+        <div class="etykieta">Z zadań</div>
+        <div class="liczba">{{ prowizja_z_zadan|kwota }} zł</div>
+        <div class="opis">premie za progi: {{ premie_progowe|kwota }} zł<br>bonusy z mnożników: {{ bonus_mnoznikowy|kwota }} zł</div>
+    </div>
+</div>
+
+<!-- Podział na grupy targetowe -->
+<div class="kafelki">
+    <div class="kafelek">
+        <div class="etykieta">Grupa Beko</div>
+        <div class="liczba">{{ suma_beko.sztuki }} szt.</div>
+        <div class="opis">{{ suma_beko.prowizja|kwota }} zł · {{ grupa_beko_marki|join:", " }}</div>
+    </div>
+    <div class="kafelek">
+        <div class="etykieta">Grupa Whirlpool</div>
+        <div class="liczba">{{ suma_whirlpool.sztuki }} szt.</div>
+        <div class="opis">{{ suma_whirlpool.prowizja|kwota }} zł · {{ grupa_whirlpool_marki|join:", " }}</div>
+    </div>
+    <div class="kafelek">
+        <div class="etykieta">Pozostałe marki</div>
+        <div class="liczba">{{ suma_inne.sztuki }} szt.</div>
+        <div class="opis">{{ suma_inne.prowizja|kwota }} zł · nie liczą się do targetów</div>
+    </div>
+</div>
+
+<details class="filter-container" {% if produkt or marka %}open{% endif %}>
+    <summary>Filtruj: daty, produkt, marka</summary>
+    <form method="get" action="" class="filter-form mt-3">
         <div class="form-group">
-            <label for="data_od">Data od:</label>
-            <input type="date" name="data_od" id="data_od" value="{{ data_od|date:'Y-m-d' }}">
+            <label for="data_od">Data od</label>
+            <input type="date" name="data_od" id="data_od" class="form-control" value="{{ data_od|date:'Y-m-d' }}">
         </div>
         <div class="form-group">
-            <label for="data_do">Data do:</label>
-            <input type="date" name="data_do" id="data_do" value="{{ data_do|date:'Y-m-d' }}">
+            <label for="data_do">Data do</label>
+            <input type="date" name="data_do" id="data_do" class="form-control" value="{{ data_do|date:'Y-m-d' }}">
         </div>
         <div class="form-group">
-            <label for="produkt">Produkt:</label>
-            <input type="text" name="produkt" id="produkt" placeholder="Wpisz nazwę produktu" value="{{ produkt }}">
+            <label for="produkt">Produkt</label>
+            <input type="text" name="produkt" id="produkt" class="form-control" placeholder="Część nazwy modelu" value="{{ produkt }}">
         </div>
         <div class="form-group">
-            <label for="marka">Marka:</label>
-            <select name="marka" id="marka" style="padding: 6px; border-radius: 4px; border: 1px solid #ccc; width: 170px;">
-                <option value="">--- Wszystkie ---</option>
+            <label for="marka">Marka</label>
+            <select name="marka" id="marka" class="form-select">
+                <option value="">Wszystkie</option>
                 {% for m in dostepne_marki %}
                     <option value="{{ m }}" {% if m == marka %}selected{% endif %}>{{ m }}</option>
                 {% endfor %}
             </select>
         </div>
-        <div class="form-group">
-            <button type="submit">Filtruj</button>
-        </div>
+        <button type="submit" class="btn btn-primary">Filtruj</button>
     </form>
-</div>
-
-<div style="margin-bottom: 20px;">
-    <form method="post" action="{% url 'produkty:reset_sprzedaz' %}" style="display: inline;" onsubmit="return confirm('Czy na pewno chcesz zresetować wszystkie dane sprzedaży?');">
-        {% csrf_token %}
-        <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;">
-            Resetuj wszystkie dane
-        </button>
-    </form>
-</div>
-
-<p><strong>Liczba sprzedanych sztuk:</strong> {{ liczba_sztuk }}</p>
-
-<!-- Rozbicie zarobku: sprzedaż / zadania / suma -->
-<div class="row mb-4">
-    <div class="col-md-4 mb-2">
-        <div class="card h-100">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Ze sprzedaży</h6>
-                <div class="small text-muted mb-2">stawki bazowe modeli</div>
-                <div class="fs-4 fw-bold">{{ prowizja_ze_sprzedazy|floatformat:2 }} PLN</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-2">
-        <div class="card border-warning h-100">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Z zadań</h6>
-                <div class="small text-muted mb-2">
-                    premie progowe: {{ premie_progowe|floatformat:2 }} PLN<br>
-                    bonusy z mnożników: {{ bonus_mnoznikowy|floatformat:2 }} PLN
-                </div>
-                <div class="fs-4 fw-bold text-warning-emphasis">{{ prowizja_z_zadan|floatformat:2 }} PLN</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-2">
-        <div class="card border-success h-100 bg-light">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Razem zarobione</h6>
-                <div class="small text-muted mb-2">sprzedaż + zadania</div>
-                <div class="fs-3 fw-bold text-success">{{ suma_calkowita|floatformat:2 }} PLN</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Podział na grupy targetowe -->
-<div class="row mb-4">
-    <div class="col-md-4 mb-2">
-        <div class="card border-primary h-100">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Grupa Beko</h6>
-                <div class="small text-muted mb-2">{% for m in grupa_beko_marki %}{{ m }}{% if not forloop.last %} + {% endif %}{% endfor %}</div>
-                <div class="fs-3 fw-bold text-primary">{{ suma_beko.sztuki }} szt.</div>
-                <div class="small">{{ suma_beko.prowizja|floatformat:2 }} PLN · {{ suma_beko.modele }} modeli</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-2">
-        <div class="card border-dark h-100">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Grupa Whirlpool</h6>
-                <div class="small text-muted mb-2">{% for m in grupa_whirlpool_marki %}{{ m }}{% if not forloop.last %} + {% endif %}{% endfor %}</div>
-                <div class="fs-3 fw-bold">{{ suma_whirlpool.sztuki }} szt.</div>
-                <div class="small">{{ suma_whirlpool.prowizja|floatformat:2 }} PLN · {{ suma_whirlpool.modele }} modeli</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-2">
-        <div class="card h-100">
-            <div class="card-body py-3">
-                <h6 class="text-uppercase text-muted mb-1" style="font-size:0.75rem;">Pozostałe marki</h6>
-                <div class="small text-muted mb-2">nie liczą się do targetów</div>
-                <div class="fs-3 fw-bold text-secondary">{{ suma_inne.sztuki }} szt.</div>
-                <div class="small">{{ suma_inne.prowizja|floatformat:2 }} PLN · {{ suma_inne.modele }} modeli</div>
-            </div>
-        </div>
-    </div>
-</div>
+</details>
 
 {% if postep_targetu %}
 <!-- Realizacja targetu hali (kwartał obejmujący wybrany okres) -->
@@ -168,84 +126,6 @@
 </div>
 {% endif %}
 
-<h2>Sprzedane produkty:</h2>
-{% if grupa_beko %}
-<h3>Grupa Beko</h3>
-<table>
-    <thead>
-        <tr>
-            <th>Marka</th>
-            <th>Model</th>
-            <th>Liczba sztuk</th>
-            <th>Stawka (z mnożnikiem)</th>
-            <th>Suma prowizji</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for s in grupa_beko %}
-        <tr>
-            <td>{{ s.produkt__marka }}</td>
-            <td>{{ s.produkt__model }}</td>
-            <td>{{ s.liczba_sztuk }}</td>
-            <td>{{ s.produkt__stawka }} PLN</td>
-            <td>{{ s.suma_prowizji }} PLN</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% endif %}
-
-{% if grupa_whirlpool %}
-<h3>Grupa Whirlpool</h3>
-<table>
-    <thead>
-        <tr>
-            <th>Marka</th>
-            <th>Model</th>
-            <th>Liczba sztuk</th>
-            <th>Stawka (z mnożnikiem)</th>
-            <th>Suma prowizji</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for s in grupa_whirlpool %}
-        <tr>
-            <td>{{ s.produkt__marka }}</td>
-            <td>{{ s.produkt__model }}</td>
-            <td>{{ s.liczba_sztuk }}</td>
-            <td>{{ s.produkt__stawka }} PLN</td>
-            <td>{{ s.suma_prowizji }} PLN</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% endif %}
-
-{% if grupa_inne %}
-<h3>Inne</h3>
-<table>
-    <thead>
-        <tr>
-            <th>Marka</th>
-            <th>Model</th>
-            <th>Liczba sztuk</th>
-            <th>Stawka (z mnożnikiem)</th>
-            <th>Suma prowizji</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for s in grupa_inne %}
-        <tr>
-            <td>{{ s.produkt__marka }}</td>
-            <td>{{ s.produkt__model }}</td>
-            <td>{{ s.liczba_sztuk }}</td>
-            <td>{{ s.produkt__stawka }} PLN</td>
-            <td>{{ s.suma_prowizji }} PLN</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% endif %}
 {% if task_rewards %}
 <h2>Rozliczenia zadań</h2>
 <p class="text-muted small">
@@ -294,20 +174,41 @@
                 {% if r.jednostka and r.jednostka != 'szt.' %}<small class="text-muted">{{ r.jednostka }}</small>{% endif %}
                 {% if r.sda.poziom == 'gwarancja' %}<br><small class="text-muted">gwarancja za ekspresy</small>{% endif %}
             </td>
-            <td class="text-end">{% if r.premia %}{{ r.premia|floatformat:2 }} PLN{% else %}<span class="text-muted">—</span>{% endif %}</td>
-            <td class="text-end">{% if r.bonus_mnoznik %}{{ r.bonus_mnoznik|floatformat:2 }} PLN{% else %}<span class="text-muted">—</span>{% endif %}</td>
-            <td class="text-end"><strong>{% if r.zarobek %}{{ r.zarobek|floatformat:2 }} PLN{% else %}—{% endif %}</strong></td>
+            <td class="text-end">{% if r.premia %}{{ r.premia|kwota }} zł{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td class="text-end">{% if r.bonus_mnoznik %}{{ r.bonus_mnoznik|kwota }} zł{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td class="text-end"><strong>{% if r.zarobek %}{{ r.zarobek|kwota }} zł{% else %}—{% endif %}</strong></td>
         </tr>
         {% endfor %}
     </tbody>
     <tfoot>
         <tr class="fw-bold">
             <td colspan="4" class="text-end">Razem z zadań:</td>
-            <td class="text-end">{{ premie_progowe|floatformat:2 }} PLN</td>
-            <td class="text-end">{{ bonus_mnoznikowy|floatformat:2 }} PLN</td>
-            <td class="text-end text-success">{{ prowizja_z_zadan|floatformat:2 }} PLN</td>
+            <td class="text-end">{{ premie_progowe|kwota }} zł</td>
+            <td class="text-end">{{ bonus_mnoznikowy|kwota }} zł</td>
+            <td class="text-end text-success">{{ prowizja_z_zadan|kwota }} zł</td>
         </tr>
     </tfoot>
 </table>
+{% endif %}
+
+<h2>Sprzedane produkty</h2>
+{% include 'produkty/_tabela_sprzedazy.html' with tytul='Grupa Beko' wiersze=grupa_beko suma=suma_beko %}
+{% include 'produkty/_tabela_sprzedazy.html' with tytul='Grupa Whirlpool' wiersze=grupa_whirlpool suma=suma_whirlpool %}
+{% include 'produkty/_tabela_sprzedazy.html' with tytul='Pozostałe marki' wiersze=grupa_inne suma=suma_inne %}
+{% if not liczba_sztuk %}<p class="text-muted">Brak sprzedaży w tym okresie.</p>{% endif %}
+
+{% if user.is_staff %}
+<details class="mt-5">
+    <summary class="text-danger">Usuwanie całej sprzedaży</summary>
+    <form method="post" action="{% url 'produkty:reset_sprzedaz' %}" class="mt-2">
+        {% csrf_token %}
+        <p class="mb-2">Kasuje sprzedaż <strong>wszystkich kont ze wszystkich miesięcy</strong>. Nie da się tego cofnąć.</p>
+        <label for="potwierdzenie" class="form-label">Wpisz USUŃ, aby potwierdzić</label>
+        <div class="d-flex gap-2">
+            <input type="text" name="potwierdzenie" id="potwierdzenie" class="form-control" style="max-width: 160px;" autocomplete="off" required>
+            <button type="submit" class="btn btn-outline-danger">Usuń całą sprzedaż</button>
+        </div>
+    </form>
+</details>
 {% endif %}
 {% endblock %}
