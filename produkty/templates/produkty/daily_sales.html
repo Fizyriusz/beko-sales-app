@@ -43,23 +43,3 @@
 </div>
 
 {% endblock %}
-
-{% block extra_js %}
-<script>
-// Custom template tags implemented in JS for demonstration if not using Django's templatetags
-// This is not standard practice, but shows how one might achieve this on the client-side.
-// For this to work, you would need to pass the entire sales list as a JSON object.
-// In this case, we'll rely on Django's template tags as it's the correct approach.
-
-// Helper function if we were to calculate totals in JS
-function calculateTotals(sales) {
-    let totalItems = 0;
-    let totalCommission = 0;
-    sales.forEach(sale => {
-        totalItems += sale.liczba_sztuk;
-        totalCommission += parseFloat(sale.total_commission);
-    });
-    return { totalItems, totalCommission };
-}
-</script>
-{% endblock %}

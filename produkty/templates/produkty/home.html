@@ -1,353 +1,64 @@
 {% extends 'produkty/base.html' %}
+{% load produkty_tags %}
 
-{% block title %}
-Dashboard
-{% endblock %}
+{% block title %}Strona główna{% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-    <h1 class="dashboard-header">Panel Główny</h1>
-    
-    <!-- Sekcja 1: Statystyki KPI -->
-    <div class="row kpi-section">
-        <div class="col-lg-4 col-md-6 mb-4">
-            <div class="kpi-card">
-                <div class="card-body">
-                    <h5 class="card-title">Tygodniowa sprzedaż</h5>
-                    <p class="card-text amount highlight">{{ tygodniowa_suma }} PLN</p>
-                    <span class="card-subtitle text-muted">Suma z ostatnich 7 dni</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4 col-md-6 mb-4">
-            <div class="kpi-card">
-                <div class="card-body">
-                    <h5 class="card-title">Miesięczna sprzedaż</h5>
-                    <p class="card-text amount">{{ miesieczna_suma }} PLN</p>
-                    <span class="card-subtitle text-muted">Suma w bieżącym miesiącu</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4 col-md-12 mb-4">
-            <div class="kpi-card">
-                <div class="card-body">
-                    <h5 class="card-title">Licznik Klientów</h5>
-                    <p class="card-text amount">{{ licznik_klientow }}</p>
-                    <a href="{% url 'produkty:klienci' %}" class="card-link">Zarządzaj klientami &rarr;</a>
-                </div>
-            </div>
-        </div>
+<div class="pasek-tytulu">
+    <h1>{{ today|date:"l, j E" }}</h1>
+    {% if is_day_started %}
+    <a href="{% url 'produkty:zamkniecie_dnia' %}" class="btn btn-outline-secondary"><i class="fas fa-moon me-2"></i>Zakończ dzień</a>
+    {% else %}
+    <a href="{% url 'produkty:otwarcie_dnia' %}" class="btn btn-outline-secondary"><i class="fas fa-sun me-2"></i>Rozpocznij dzień</a>
+    {% endif %}
+</div>
+
+<a href="{% url 'produkty:sprzedaz' %}" class="duzy-przycisk"><i class="fas fa-plus"></i>Zarejestruj sprzedaż</a>
+
+<div class="kafelki">
+    <div class="kafelek glowny">
+        <div class="etykieta">Prowizja w tym miesiącu</div>
+        <div class="liczba">{{ sumy.miesiac_kwota|kwota }} zł</div>
+        <div class="opis">{{ sumy.miesiac_szt }} szt., bez premii za progi zadań</div>
     </div>
-
-    <!-- Sekcja 2: Główna Akcja (Hero Section) -->
-    <div class="row hero-section">
-        <div class="col-12">
-            <div class="hero-card">
-                <div class="card-body">
-                    <div class="hero-content">
-                        <div class="hero-icon">
-                            <i class="fas fa-cash-register"></i>
-                        </div>
-                        <div class="hero-text">
-                            <h2 class="card-title">Zarejestruj Nową Sprzedaż</h2>
-                            <p class="card-subtitle">Dodaj transakcję do systemu, aby zaktualizować swoje postępy.</p>
-                        </div>
-                        <a href="{% url 'produkty:sprzedaz' %}" class="btn btn-primary hero-btn">Rozpocznij &rarr;</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="kafelek">
+        <div class="etykieta">Ten tydzień</div>
+        <div class="liczba">{{ sumy.tydzien_kwota|kwota }} zł</div>
+        <div class="opis">{{ sumy.tydzien_szt }} szt., od poniedziałku</div>
     </div>
+    <div class="kafelek">
+        <div class="etykieta">Dziś</div>
+        <div class="liczba">{{ sumy.dzis_kwota|kwota }} zł</div>
+        <div class="opis">{{ sumy.dzis_szt }} szt. · <a href="{% url 'produkty:klienci' %}">klienci: {{ licznik_klientow }}</a></div>
+    </div>
+</div>
 
-    <!-- Sekcja 3: Siatka Narzędzi -->
-        <h2 class="tools-header">Narzędzia i Akcje</h2>
-        <div class="row tools-grid">
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:otwarcie_dnia' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-sun tool-icon" style="color: #f1c40f;"></i>
-                            <h5 class="card-title">Rozpocznij Dzień</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:zamkniecie_dnia' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-moon tool-icon" style="color: #2c3e50;"></i>
-                            <h5 class="card-title">Zakończ Dzień</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:grafik' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-calendar-check tool-icon"></i>
-                            <h5 class="card-title">Grafik Pracy</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:zadania_management' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-bullseye tool-icon"></i>
-                            <h5 class="card-title">Lista Zadań</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:podsumowanie_sprzedazy' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-chart-line tool-icon"></i>
-                            <h5 class="card-title">Podsumowanie Sprzedaży</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:calendar' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-calendar-alt tool-icon"></i>
-                            <h5 class="card-title">Kalendarz Sprzedaży</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:ekspozycja_summary' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-clipboard-check tool-icon"></i>
-                            <h5 class="card-title">Podsumowanie Ekspozycji</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:ekspozycja_export' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-file-excel tool-icon"></i>
-                            <h5 class="card-title">Eksport Ekspozycji</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:nowe_zadanie' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-plus-circle tool-icon"></i>
-                            <h5 class="card-title">Dodaj Zadanie</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-lg-3 col-md-6 mb-4">
-                <a href="{% url 'produkty:lista_produktow' %}" class="tool-card-link">
-                    <div class="tool-card">
-                        <div class="card-body">
-                            <i class="fas fa-list tool-icon"></i>
-                            <h5 class="card-title">Lista Produktów</h5>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        </div>
+<div id="postep" data-url="{% url 'produkty:home_postep' %}" aria-live="polite">
+    <p class="text-muted">Wczytuję target i zadania…</p>
+</div>
 
-<style>
-.dashboard-container {
-    padding: 20px;
-    background-color: #F4F6F8;
-    border-radius: 12px;
-}
+<h2 class="mb-3">Na skróty</h2>
+<div class="skroty">
+    <a class="skrot" href="{% url 'produkty:podsumowanie_sprzedazy' %}"><i class="fas fa-chart-line"></i>Podsumowanie</a>
+    <a class="skrot" href="{% url 'produkty:calendar' %}"><i class="fas fa-calendar-alt"></i>Kalendarz</a>
+    <a class="skrot" href="{% url 'produkty:rozliczenia' %}"><i class="fas fa-file-invoice"></i>Rozliczenia</a>
+    <a class="skrot" href="{% url 'produkty:polecane_modele' %}"><i class="fas fa-star"></i>Polecane modele</a>
+    <a class="skrot" href="{% url 'produkty:grafik' %}"><i class="fas fa-calendar-check"></i>Grafik pracy</a>
+    <a class="skrot" href="{% url 'produkty:nowe_zadanie' %}"><i class="fas fa-plus-circle"></i>Dodaj zadanie</a>
+    <a class="skrot" href="{% url 'produkty:lista_produktow' %}"><i class="fas fa-list"></i>Lista produktów</a>
+    <a class="skrot" href="{% url 'produkty:ekspozycja_summary' %}"><i class="fas fa-clipboard-check"></i>Ekspozycja</a>
+    <a class="skrot" href="{% url 'produkty:ekspozycja_export' %}"><i class="fas fa-file-excel"></i>Ekspozycja do Excela</a>
+</div>
+{% endblock %}
 
-.dashboard-header {
-    font-size: 28px;
-    font-weight: 700;
-    color: #343a40;
-    margin-bottom: 30px;
-}
-
-/* KPI Cards */
-.kpi-card {
-    background-color: #ffffff;
-    border: 1px solid #e3e6f0;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
-    height: 100%;
-}
-
-.kpi-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-}
-
-.kpi-card .card-body {
-    padding: 25px;
-}
-
-.kpi-card .card-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #5a5c69;
-    margin-bottom: 5px;
-}
-
-.kpi-card .amount {
-    font-size: 32px;
-    font-weight: 700;
-    color: #343a40;
-    margin: 5px 0;
-}
-
-.kpi-card .amount.highlight {
-    color: #002450;
-}
-
-.kpi-card .card-link {
-    font-size: 14px;
-    font-weight: 600;
-    color: #002450;
-    text-decoration: none;
-    transition: color 0.2s;
-}
-
-.kpi-card .card-link:hover {
-    color: #1abc9c;
-}
-
-/* Hero Section */
-.hero-card {
-    background-color: #002450;
-    color: #ffffff;
-    border-radius: 12px;
-    margin-bottom: 40px;
-    box-shadow: 0 8px 20px rgba(0, 36, 80, 0.2);
-    transition: all 0.3s ease;
-}
-
-.hero-card:hover {
-    transform: scale(1.02);
-}
-
-.hero-content {
-    display: flex;
-    align-items: center;
-    padding: 20px 30px;
-}
-
-.hero-icon {
-    font-size: 40px;
-    margin-right: 25px;
-    opacity: 0.8;
-}
-
-.hero-text {
-    flex-grow: 1;
-}
-
-.hero-text .card-title {
-    font-size: 24px;
-    font-weight: 700;
-    margin: 0;
-}
-
-.hero-text .card-subtitle {
-    font-size: 16px;
-    opacity: 0.8;
-    margin: 5px 0 0;
-}
-
-.hero-btn {
-    background-color: #ffffff;
-    color: #002450;
-    font-weight: 700;
-    font-size: 16px;
-    border-radius: 8px;
-    padding: 12px 25px;
-    border: none;
-    transition: all 0.3s ease;
-}
-
-.hero-btn:hover {
-    background-color: #f0f0f0;
-    transform: scale(1.05);
-}
-
-/* Tools Grid */
-.tools-header {
-    font-size: 22px;
-    font-weight: 600;
-    color: #495057;
-    margin-bottom: 20px;
-    border-bottom: 2px solid #e3e6f0;
-    padding-bottom: 10px;
-}
-
-.tool-card-link {
-    text-decoration: none;
-}
-
-.tool-card {
-    background-color: #ffffff;
-    border: 1px solid #e3e6f0;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
-    text-align: center;
-    height: 100%;
-}
-
-.tool-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-    border-color: #002450;
-}
-
-.tool-card .card-body {
-    padding: 25px 20px;
-}
-
-.tool-icon {
-    font-size: 32px;
-    color: #002450;
-    margin-bottom: 15px;
-    transition: color 0.3s;
-}
-
-.tool-card:hover .tool-icon {
-    color: #1abc9c;
-}
-
-.tool-card .card-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: #5a5c69;
-    margin: 0;
-    /* Prevent text wrapping */
-    white-space: normal; 
-    word-break: keep-all;
-}
-
-@media (max-width: 991.98px) {
-    .hero-content {
-        flex-direction: column;
-        text-align: center;
-    }
-    .hero-text {
-        margin-bottom: 20px;
-    }
-}
-</style>
+{% block extra_js %}
+<script>
+(function () {
+    const pole = document.getElementById('postep');
+    fetch(pole.dataset.url, {credentials: 'same-origin'})
+        .then(r => { if (!r.ok || r.redirected) throw new Error(r.status); return r.text(); })
+        .then(html => { pole.innerHTML = html; })
+        .catch(() => { pole.innerHTML = '<p class="text-muted">Nie udało się wczytać targetu i zadań. Odśwież stronę.</p>'; });
+})();
+</script>
 {% endblock %}

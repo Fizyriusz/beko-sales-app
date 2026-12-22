@@ -1,12 +1,14 @@
 {% extends 'produkty/base.html' %}
 
-{% block title %}Sprzedaż Dodana{% endblock %}
+{% block title %}Sprzedaż zapisana{% endblock %}
 
 {% block content %}
-    <h1>Sukces!</h1>
-    <p>Sprzedaż produktu została pomyślnie dodana do bazy danych.</p>
+<div class="form-container text-center">
+    <i class="fas fa-circle-check text-success mb-3" style="font-size: 3rem;"></i>
+    <h1>Sprzedaż zapisana</h1>
     <div class="action-buttons">
-        <a href="{% url 'produkty:sprzedaz' %}" class="btn btn-secondary">Powrót do strony sprzedaży</a>
-        <a href="{% url 'produkty:home' %}" class="btn btn-primary">Powrót na stronę główną</a>
+        <a href="{% url 'produkty:sprzedaz' %}" class="btn btn-primary">Dodaj kolejną</a>
+        <a href="{% url 'produkty:home' %}" class="btn btn-outline-secondary">Strona główna</a>
     </div>
+</div>
 {% endblock %}

@@ -5,15 +5,15 @@
 
 {% block content %}
 <div class="container mt-4">
-    <div class="calendar-header">
-        <div class="calendar-nav">
-            <a href="{% url 'produkty:calendar' prev_year prev_month %}">&laquo; Poprzedni</a>
-        </div>
-        <h2>{{ month_name }} {{ year }}</h2>
-        <div class="calendar-nav">
-            <a href="{% url 'produkty:calendar' next_year next_month %}">Następny &raquo;</a>
+    <div class="pasek-tytulu">
+        <h1>Kalendarz sprzedaży</h1>
+        <div class="nawigacja-miesiac">
+            <a href="{% url 'produkty:calendar' prev_year prev_month %}" aria-label="Poprzedni miesiąc"><i class="fas fa-chevron-left"></i></a>
+            <span>{{ month_name }} {{ year }}</span>
+            <a href="{% url 'produkty:calendar' next_year next_month %}" aria-label="Następny miesiąc"><i class="fas fa-chevron-right"></i></a>
         </div>
     </div>
+    <p class="mb-2">W tym miesiącu: <strong>{{ suma_sztuk }} szt.</strong>, prowizja <strong>{{ suma_prowizji|kwota }} zł</strong></p>
 
     <div class="d-flex flex-wrap gap-3 mb-2 small">
         <span><span class="badge bg-success">Otwarty</span> dzień pracy otwarty</span>
@@ -23,13 +23,13 @@
     <table class="calendar">
         <thead>
             <tr>
-                <th>Poniedziałek</th>
-                <th>Wtorek</th>
-                <th>Środa</th>
-                <th>Czwartek</th>
-                <th>Piątek</th>
-                <th>Sobota</th>
-                <th>Niedziela</th>
+                <th><span class="d-none d-md-inline">Poniedziałek</span><span class="d-md-none">Pn</span></th>
+                <th><span class="d-none d-md-inline">Wtorek</span><span class="d-md-none">Wt</span></th>
+                <th><span class="d-none d-md-inline">Środa</span><span class="d-md-none">Śr</span></th>
+                <th><span class="d-none d-md-inline">Czwartek</span><span class="d-md-none">Cz</span></th>
+                <th><span class="d-none d-md-inline">Piątek</span><span class="d-md-none">Pt</span></th>
+                <th><span class="d-none d-md-inline">Sobota</span><span class="d-md-none">So</span></th>
+                <th><span class="d-none d-md-inline">Niedziela</span><span class="d-md-none">Nd</span></th>
             </tr>
         </thead>
         <tbody>
@@ -52,8 +52,8 @@
                                 {% endif %}
                                 {% if sales_data %}
                                 <div class="sales-count">
-                                    <strong>Sztuk: {{ sales_data.total_items }}</strong><br>
-                                    <strong>Prowizja: {{ sales_data.total_commission|floatformat:2 }} zł</strong>
+                                    {{ sales_data.total_items }} szt.
+                                    <div class="kwota">{{ sales_data.total_commission|kwota:0 }} zł</div>
                                 </div>
                                 {% endif %}
                             </a>
@@ -66,15 +66,4 @@
         </tbody>
     </table>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-// Prosty 'get_item' dla szablonów Django, jeśli nie ma niestandardowego tagu filtra
-const sales_by_day = {{ sales_by_day|safe }};
-document.addEventListener('DOMContentLoaded', function() {
-    // Ta funkcja nie jest już potrzebna, jeśli używasz niestandardowego filtra szablonu,
-    // ale zostawiam jako przykład, jak można by to zrobić w JS
-});
-</script>
 {% endblock %}

@@ -11,23 +11,15 @@
         crossorigin="anonymous"
     />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="{% static 'produkty/style.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'produkty/style.css' %}?v=9">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% if not user.is_authenticated %}
-    <style>
-        .no-sidebar .main-content {
-            margin-left: 0 !important;
-            padding-top: 20px !important;
-        }
-    </style>
-    {% endif %}
 </head>
 <body class="{% if not user.is_authenticated %}no-sidebar{% endif %}">
     {% if user.is_authenticated %}
-    <div class="header d-flex justify-content-between align-items-center w-100 pe-3">
+    <div class="header d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center flex-grow-1 min-w-0">
-            <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
-            <h1 class="mb-0 ms-2 header-title text-truncate">Witaj w aplikacji sprzedażowej Beko!</h1>
+            <button class="hamburger" type="button" data-menu aria-label="Otwórz menu">&#9776;</button>
+            <div class="ms-2 header-title text-truncate">Beko Ambassador</div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
             {% if is_day_started %}
@@ -49,11 +41,11 @@
         {% if user.is_authenticated %}
         <div class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <h3>Beko Ambassador</h3>
+                <h3>Menu</h3>
             </div>
             <ul class="sidebar-nav">
-                <li><a href="{% url 'produkty:home' %}"><i class="fas fa-home"></i> Strona Główna</a></li>
-                <li><a href="{% url 'produkty:sprzedaz' %}"><i class="fas fa-cash-register"></i> Rejestracja Sprzedaży</a></li>
+                <li><a href="{% url 'produkty:home' %}"><i class="fas fa-home"></i> Strona główna</a></li>
+                <li><a href="{% url 'produkty:sprzedaz' %}"><i class="fas fa-cash-register"></i> Rejestracja sprzedaży</a></li>
                 <li class="has-submenu">
                     <a href="#" class="submenu-toggle"><i class="fas fa-chart-bar"></i> Sprzedaż <i class="fas fa-chevron-down float-end"></i></a>
                     <ul class="submenu">
@@ -67,7 +59,7 @@
                 <li class="has-submenu">
                     <a href="#" class="submenu-toggle"><i class="fas fa-bullseye"></i> Zadania <i class="fas fa-chevron-down float-end"></i></a>
                     <ul class="submenu">
-                        <li><a href="{% url 'produkty:zadania_management' %}">Zadania</a></li>
+                        <li><a href="{% url 'produkty:zadania_management' %}" data-prefiks="{% url 'produkty:zadania_management' %}2">Zadania</a></li>
                         <li><a href="{% url 'produkty:nowe_zadanie' %}">Dodaj Zadanie</a></li>
                     </ul>
                 </li>
@@ -132,35 +124,59 @@
         </div>
     </div>
 
+    {% if user.is_authenticated %}
+    <nav class="dolny-pasek" aria-label="Szybkie menu">
+        <a href="{% url 'produkty:home' %}"><i class="fas fa-home"></i>Start</a>
+        <a href="{% url 'produkty:zadania_management' %}" data-prefiks="{% url 'produkty:zadania_management' %}"><i class="fas fa-bullseye"></i>Zadania</a>
+        <a href="{% url 'produkty:sprzedaz' %}"><i class="fas fa-cash-register"></i>Sprzedaż</a>
+        <a href="{% url 'produkty:realizacja_targetu' %}" data-prefiks="{% url 'produkty:realizacja_targetu' %}"><i class="fas fa-chart-line"></i>Target</a>
+        <button type="button" data-menu><i class="fas fa-bars"></i>Menu</button>
+    </nav>
+    {% endif %}
+
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         const sidebar = document.getElementById('sidebar');
-        const container = document.getElementById('container');
         const overlay = document.getElementById('overlay');
-        const hamburger = document.querySelector('.hamburger');
 
-        function toggleSidebar() {
-            if (sidebar && overlay) {
+        if (sidebar && overlay) {
+            const przelacz = () => {
                 sidebar.classList.toggle('open');
                 overlay.classList.toggle('active');
-                document.body.classList.toggle('sidebar-open');
-            }
-        }
-
-        if (hamburger && overlay && sidebar) {
-            hamburger.addEventListener('click', toggleSidebar);
-            overlay.addEventListener('click', toggleSidebar);
+            };
+            document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', przelacz));
+            overlay.addEventListener('click', przelacz);
         }
 
         document.querySelectorAll('.submenu-toggle').forEach(item => {
             item.addEventListener('click', event => {
                 event.preventDefault();
-                const submenu = item.nextElementSibling;
-                if (submenu) {
-                    submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
-                    item.querySelector('.fa-chevron-down').classList.toggle('rotated');
-                }
+                item.nextElementSibling.classList.toggle('otwarte');
+                item.querySelector('.fa-chevron-down').classList.toggle('rotated');
             });
+        });
+
+        // Podswietlenie biezacej strony i rozwiniecie jej grupy w menu.
+        const sciezka = location.pathname;
+        document.querySelectorAll('.sidebar-nav a[href], .dolny-pasek a').forEach(a => {
+            const prefiks = a.dataset.prefiks;
+            if (a.getAttribute('href') !== sciezka && !(prefiks && sciezka.startsWith(prefiks))) return;
+            a.classList.add('aktywny');
+            a.setAttribute('aria-current', 'page');
+            const grupa = a.closest('.submenu');
+            if (grupa) {
+                grupa.classList.add('otwarte');
+                grupa.previousElementSibling.querySelector('.fa-chevron-down').classList.add('rotated');
+            }
+        });
+
+        // Szerokie tabele przewijaja sie w srodku, zamiast rozpychac strone na telefonie.
+        document.querySelectorAll('.main-content table:not(.calendar)').forEach(t => {
+            if (t.closest('.table-responsive')) return;
+            const ramka = document.createElement('div');
+            ramka.className = 'table-responsive tabela-przewijana';
+            t.parentNode.insertBefore(ramka, t);
+            ramka.appendChild(t);
         });
     });
     </script>

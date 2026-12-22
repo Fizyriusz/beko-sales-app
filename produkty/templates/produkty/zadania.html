@@ -3,76 +3,39 @@
 {% block title %}Zadania{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <a href="{% url 'produkty:zadania_view' prev_year prev_month %}" class="btn btn-primary">&laquo; Poprzedni Miesiąc</a>
-        <h2>Zadania - {{ month_name }} {{ year }}</h2>
-        <a href="{% url 'produkty:zadania_view' next_year next_month %}" class="btn btn-primary">Następny Miesiąc &raquo;</a>
-    </div>
-
-    <div class="mb-3">
-        <div class="card nav-card mb-3" style="max-width: 250px;">
-            <a href="{% url 'produkty:nowe_zadanie' %}" class="card-link text-white">
-                <div class="card-body text-center">
-                    <h5 class="card-title">Dodaj nowe zadanie</h5>
-                </div>
-            </a>
-        </div>
-        <a href="{% url 'produkty:zadania_json_miesiac' year month %}" class="btn btn-outline-secondary btn-sm">JSON wszystkich zadań z tego miesiąca</a>
-    </div>
-    
-    <div class="table-responsive">
-        <table class="table table-striped table-hover">
-            <thead class="table-dark">
-                <tr>
-                    <th>Nazwa</th>
-                    <th>Okres</th>
-                    <th>Próg 1</th>
-                    <th>Próg 2</th>
-                    <th class="text-center">Akcje</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for zadanie in zadania %}
-                <tr>
-                    <td><a href="{% url 'produkty:szczegoly_zadania' zadanie.id %}">{{ zadanie.nazwa }}</a></td>
-                    <td>{{ zadanie.data_start|date:"d.m.Y" }} - {{ zadanie.data_koniec|date:"d.m.Y" }}</td>
-                    <td>{% if zadanie.typ == 'SDA_PUNKTY' %}{{ zadanie.sda_prog_podstawowy|default_if_none:"-" }} pkt{% else %}{{ zadanie.prog_1|default_if_none:"-" }}{% if zadanie.typ == 'ZESTAW' and zadanie.prog_1 %} zest.{% endif %}{% endif %}</td>
-                    <td>{% if zadanie.typ == 'SDA_PUNKTY' %}{{ zadanie.sda_prog_ekstra|default_if_none:"-" }} pkt{% else %}{{ zadanie.prog_2|default_if_none:"-" }}{% if zadanie.typ == 'ZESTAW' and zadanie.prog_2 %} zest.{% endif %}{% endif %}</td>
-                    <td class="text-center">
-                        <div class="btn-group" role="group">
-                            <a href="{% url 'produkty:edytuj_zadanie' zadanie.id %}" class="btn btn-warning btn-sm">Edytuj</a>
-                            <a href="{% url 'produkty:zadanie_json' zadanie.id %}" class="btn btn-outline-secondary btn-sm">JSON</a>
-                            <a href="{% url 'produkty:usun_zadanie' zadanie.id %}" class="btn btn-danger btn-sm">Usuń</a>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="5" class="text-center">Brak zadań w tym miesiącu.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    
-    <div class="mt-4 mb-3">
-        <a href="{% url 'produkty:home' %}" class="btn btn-secondary">Powrót do strony głównej</a>
+<div class="pasek-tytulu">
+    <h1>Zadania</h1>
+    <div class="nawigacja-miesiac">
+        <a href="{% url 'produkty:zadania_view' prev_year prev_month %}" aria-label="Poprzedni miesiąc"><i class="fas fa-chevron-left"></i></a>
+        <span>{{ month_name }} {{ year }}</span>
+        <a href="{% url 'produkty:zadania_view' next_year next_month %}" aria-label="Następny miesiąc"><i class="fas fa-chevron-right"></i></a>
     </div>
 </div>
 
-<style>
-.nav-card {
-    background-color: #00b894;
-    transition: transform 0.3s;
-    border: none;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-.nav-card:hover {
-    transform: translateY(-5px);
-}
-.card-link {
-    text-decoration: none;
-}
-</style>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{% url 'produkty:nowe_zadanie' %}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Dodaj zadanie</a>
+    <a href="{% url 'produkty:zadania_json_miesiac' year month %}" class="btn btn-outline-secondary">JSON całego miesiąca</a>
+</div>
+
+{% if zadania %}
+<div class="zadania-siatka">
+    {% for p in zadania %}
+    {% with zadanie=p.zadanie %}
+    <div class="zadanie-karta">
+        <a class="nazwa" href="{% url 'produkty:szczegoly_zadania' zadanie.id %}">{{ zadanie.nazwa }}</a>
+        <div class="small text-muted">{{ zadanie.get_typ_display }}<br>{{ zadanie.data_start|date:"d.m" }} – {{ zadanie.data_koniec|date:"d.m.Y" }}{% if p.progi %} · progi: {% for prog in p.progi %}{{ prog }} {{ p.jednostka }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</div>
+        {% include 'produkty/_postep_zadania.html' %}
+        <div class="akcje">
+            <a href="{% url 'produkty:szczegoly_zadania' zadanie.id %}" class="btn btn-outline-primary btn-sm">Szczegóły</a>
+            <a href="{% url 'produkty:edytuj_zadanie' zadanie.id %}" class="btn btn-outline-secondary btn-sm">Edytuj</a>
+            <a href="{% url 'produkty:zadanie_json' zadanie.id %}" class="btn btn-outline-secondary btn-sm">JSON</a>
+            <a href="{% url 'produkty:usun_zadanie' zadanie.id %}" class="btn btn-outline-danger btn-sm ms-auto">Usuń</a>
+        </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">Brak zadań w tym miesiącu.</p>
+{% endif %}
 {% endblock %}

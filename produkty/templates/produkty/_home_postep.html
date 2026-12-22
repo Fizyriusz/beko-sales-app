@@ -1,0 +1,28 @@
+{% load produkty_tags %}
+{% if target %}
+<div class="pasek-tytulu mb-2">
+    <h2 class="mb-0">Target, {{ target.kwartal }}. kwartał</h2>
+    <a href="{% url 'produkty:realizacja_targetu' %}">Szczegóły</a>
+</div>
+<div class="kafelki">
+    {% include 'produkty/_home_target.html' with nazwa='Beko' real=target.suma.real_beko cel=target.suma.cel_beko proc=target.suma.proc_beko brakuje=target.suma.brakuje_beko %}
+    {% include 'produkty/_home_target.html' with nazwa='Whirlpool' real=target.suma.real_whirlpool cel=target.suma.cel_whirlpool proc=target.suma.proc_whirlpool brakuje=target.suma.brakuje_whirlpool %}
+</div>
+{% endif %}
+<div class="pasek-tytulu mb-2">
+    <h2 class="mb-0">Trwające zadania</h2>
+    <a href="{% url 'produkty:zadania_management' %}">Wszystkie</a>
+</div>
+{% if zadania %}
+<div class="zadania-siatka mb-4">
+    {% for p in zadania %}
+    <div class="zadanie-karta">
+        <a class="nazwa" href="{% url 'produkty:szczegoly_zadania' p.zadanie.id %}">{{ p.zadanie.nazwa }}</a>
+        <div class="small text-muted">do {{ p.zadanie.data_koniec|date:"d.m.Y" }}</div>
+        {% include 'produkty/_postep_zadania.html' %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted mb-4">Dziś nie trwa żadne zadanie.</p>
+{% endif %}

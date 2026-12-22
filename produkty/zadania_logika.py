@@ -153,6 +153,28 @@ def wynik_zadania(zadanie):
     return wynik
 
 
+def postep_zadania(zadanie):
+    """Wynik zadania razem z droga do najblizszego progu - do paskow postepu."""
+    w = wynik_zadania(zadanie)
+    if zadanie.typ == Zadanie.Typ.MIX_MNOZNIK:
+        progi = [(zadanie.prog_mix, None)]
+    elif zadanie.typ == Zadanie.Typ.SDA_PUNKTY:
+        progi = [(w['prog_1'], None), (w['prog_2'], None)]
+    else:
+        progi = [(zadanie.prog_1, zadanie.prog_1_premia), (zadanie.prog_2, zadanie.prog_2_premia)]
+    progi = sorted((p for p in progi if p[0]), key=lambda p: p[0])
+
+    w.update({'zadanie': zadanie, 'progi': [p[0] for p in progi],
+              'cel': None, 'cel_premia': None, 'procent': None, 'brakuje': 0})
+    if progi:
+        # Najblizszy nieosiagniety prog, a gdy wszystkie zaliczone - ostatni.
+        cel, premia = next((p for p in progi if p[0] > w['wynik']), progi[-1])
+        w.update({'cel': cel, 'cel_premia': premia,
+                  'procent': min(100, int(w['wynik'] * 100 / cel)),
+                  'brakuje': max(cel - w['wynik'], 0)})
+    return w
+
+
 # ==== Wklejanie tabeli SDA z maila ====
 
 _LICZBA = re.compile(r'^\d+(?:[.,]\d+)?$')

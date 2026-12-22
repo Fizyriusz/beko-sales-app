@@ -31,6 +31,7 @@ urlpatterns = [
     path('produkty/delete/<int:product_id>/', views.product_delete, name='product_delete'),
     path('produkty/polacz/', views.polacz_produkty, name='polacz_produkty'),
     path('', views.home, name='home'),
+    path('postep/', views.home_postep, name='home_postep'),
     path('import/', views.import_excel, name='import_excel'),
     path('test/', views.test_template, name='test_template'),
     path('sprzedaz/', views.sprzedaz, name='sprzedaz'),

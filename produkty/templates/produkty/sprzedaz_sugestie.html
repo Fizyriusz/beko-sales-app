@@ -1,9 +1,11 @@
 {% extends 'produkty/base.html' %}
 
-{% block title %}Sugestie dla Nieznanych Modeli{% endblock %}
+{% block title %}Sprawdź modele{% endblock %}
 
 {% block content %}
-    <h1>Sugestie dla nieznanych modeli</h1>
+<div class="form-container">
+    <h1>Sprawdź modele</h1>
+    <p>Data sprzedaży: <strong>{{ data_sprzedazy }}</strong>. Tych modeli nie ma w bazie, więc sprzedaż nie jest jeszcze zapisana.</p>
     <form method="post">
         {% csrf_token %}
         <input type="hidden" name="sugestie_zatwierdzone" value="1">
@@ -13,38 +15,39 @@
             {% for model in zatwierdzone_modele %}
                 <input type="hidden" name="model_{{ forloop.counter }}" value="{{ model }}">
             {% endfor %}
-            <p>Data sprzedaży: {{ data_sprzedazy }}</p>
-            <ul>
-                {% for wpis, sugestia in sugestie %}
-                    <li>
-                        Nieznany model: <strong>{{ wpis }}</strong><br>
-                        Czy chodziło Ci o: <strong>{{ sugestia }}</strong>?
-                        <input type="radio" name="model_{{ forloop.counter|add:offset }}" value="{{ sugestia }}"> Tak
-                        <input type="radio" name="model_{{ forloop.counter|add:offset }}" value="{{ wpis }}"> Nie, użyj oryginału
-                    </li>
-                {% endfor %}
-            </ul>
-            
+            {# Wybor jest wymagany: bez zaznaczenia model przepadlby bez zapisu. #}
+            {% for wpis, sugestia in sugestie %}
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 mb-2">Wpisano <strong>{{ wpis }}</strong>. Który model zapisać?</legend>
+                <label class="d-flex align-items-center gap-2 py-2">
+                    <input class="form-check-input mt-0" type="radio" name="model_{{ forloop.counter|add:offset }}" value="{{ sugestia }}" required>
+                    <span><strong>{{ sugestia }}</strong> (z bazy)</span>
+                </label>
+                <label class="d-flex align-items-center gap-2 py-2">
+                    <input class="form-check-input mt-0" type="radio" name="model_{{ forloop.counter|add:offset }}" value="{{ wpis }}">
+                    <span>{{ wpis }} (tak jak wpisano, jako nowy model)</span>
+                </label>
+            </fieldset>
+            {% endfor %}
+
             {% if nieznane_modele %}
-                <h3 class="mt-4">Nowe modele</h3>
-                <p>Poniższe modele nie zostały znalezione w bazie ani nie dopasowano do nich żadnych sugestii. Możesz przypisać je do konkretnej marki, zanim zostaną dodane do bazy:</p>
-                <ul>
-                    {% for model in nieznane_modele %}
-                        <li>
-                            Model: <strong>{{ model }}</strong>
-                            <input type="hidden" name="nowy_model_{{ forloop.counter }}" value="{{ model }}">
-                            <select name="marka_dla_{{ forloop.counter }}" class="form-control" style="display:inline-block; width:auto;">
-                                <option value="">--- Wybierz markę (opcjonalnie) ---</option>
-                                {% for marka in marki %}
-                                    <option value="{{ marka }}">{{ marka }}</option>
-                                {% endfor %}
-                            </select>
-                        </li>
-                    {% endfor %}
-                </ul>
+                <h2 class="mt-4">Nowe modele</h2>
+                <p>Nie znaleziono nic podobnego. Zostaną dodane do bazy ze stawką 0 zł. Możesz od razu wybrać markę.</p>
+                {% for model in nieznane_modele %}
+                <div class="border rounded p-3 mb-3">
+                    <label class="form-label" for="marka_{{ forloop.counter }}"><strong>{{ model }}</strong></label>
+                    <input type="hidden" name="nowy_model_{{ forloop.counter }}" value="{{ model }}">
+                    <select name="marka_dla_{{ forloop.counter }}" id="marka_{{ forloop.counter }}" class="form-select">
+                        <option value="">Marka (opcjonalnie)</option>
+                        {% for marka in marki %}
+                            <option value="{{ marka }}">{{ marka }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endfor %}
             {% endif %}
         {% endwith %}
-        <button type="submit">Zatwierdź sprzedaż</button>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Zapisz sprzedaż</button>
     </form>
+</div>
 {% endblock %}
-
