@@ -66,7 +66,7 @@ def wiersze_produktow(context, produkty):
             f'<td>{escape(localize(p.stawka))}</td>'
             f'<td><small>{escape(data)}</small></td>'
             f'<td><a href="{adres(edit_url, p.pk)}" class="btn btn-sm btn-warning">Edytuj</a> '
-            f'<a href="{adres(historia_url, p.pk)}" class="btn btn-sm btn-info text-white">'
+            f'<a href="{adres(historia_url, p.pk)}" class="btn btn-sm btn-info">'
             f'<i class="fas fa-history"></i> Historia</a> {usun}</td>'
             f'</tr>'
         )

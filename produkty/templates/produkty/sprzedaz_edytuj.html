@@ -1,0 +1,40 @@
+{% extends 'produkty/base.html' %}
+{% load static %}
+
+{% block title %}Popraw sprzedaż{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1 class="mb-3">Popraw sprzedaż</h1>
+    {% if blad %}<div class="alert alert-danger">{{ blad }}</div>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group position-relative">
+            <label for="model">Model</label>
+            <input type="text" name="model" id="model" class="form-control" data-url="{% url 'produkty:modele_json' %}" value="{{ dane.model }}" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+        </div>
+        <div class="form-group">
+            <label for="liczba">Liczba sztuk</label>
+            <input type="number" name="liczba" id="liczba" class="form-control" min="1" max="1000" value="{{ dane.liczba }}" required>
+        </div>
+        <div class="form-group">
+            <label for="data">Data sprzedaży</label>
+            <input type="date" name="data" id="data" class="form-control" value="{{ dane.data }}" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Zapisz zmiany</button>
+    </form>
+    <div class="text-center mt-3">
+        <a href="{% url 'produkty:daily_sales' wpis.data_sprzedazy.year wpis.data_sprzedazy.month wpis.data_sprzedazy.day %}">Anuluj</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'produkty/js/podpowiedzi.js' %}?v=1"></script>
+<script>
+(function () {
+    const pole = document.getElementById('model');
+    podpowiedzi(pole, {wybrano: model => { pole.value = model; }});
+})();
+</script>
+{% endblock %}

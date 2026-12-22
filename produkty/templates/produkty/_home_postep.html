@@ -1,12 +1,19 @@
 {% load produkty_tags %}
+{% if not prognoza.rozliczony %}
+<a class="kafelek d-block text-decoration-none mb-3" href="{% url 'produkty:prognoza' %}">
+    <div class="etykieta">Prognoza wypłaty za ten miesiąc</div>
+    <div class="liczba">ok. {{ prognoza.tempo|kwota:0 }} zł</div>
+    <div class="opis">przy obecnym tempie{% if not prognoza.godziny %}, bez godzin{% endif %}. Zobacz, z czego się składa</div>
+</a>
+{% endif %}
 {% if target %}
 <div class="pasek-tytulu mb-2">
     <h2 class="mb-0">Target, {{ target.kwartal }}. kwartał</h2>
     <a href="{% url 'produkty:realizacja_targetu' %}">Szczegóły</a>
 </div>
 <div class="kafelki">
-    {% include 'produkty/_home_target.html' with nazwa='Beko' real=target.suma.real_beko cel=target.suma.cel_beko proc=target.suma.proc_beko brakuje=target.suma.brakuje_beko %}
-    {% include 'produkty/_home_target.html' with nazwa='Whirlpool' real=target.suma.real_whirlpool cel=target.suma.cel_whirlpool proc=target.suma.proc_whirlpool brakuje=target.suma.brakuje_whirlpool %}
+    {% include 'produkty/_home_target.html' with nazwa='Beko' real=target.suma.real_beko cel=target.suma.cel_beko proc=target.suma.proc_beko brakuje=target.suma.brakuje_beko tempo=target.tempo dziennie=target.tempo.dziennie.beko %}
+    {% include 'produkty/_home_target.html' with nazwa='Whirlpool' real=target.suma.real_whirlpool cel=target.suma.cel_whirlpool proc=target.suma.proc_whirlpool brakuje=target.suma.brakuje_whirlpool tempo=target.tempo dziennie=target.tempo.dziennie.whirlpool %}
 </div>
 {% endif %}
 <div class="pasek-tytulu mb-2">

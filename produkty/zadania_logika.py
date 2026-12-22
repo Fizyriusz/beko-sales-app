@@ -153,6 +153,48 @@ def wynik_zadania(zadanie):
     return wynik
 
 
+def _sprzedaz_mnoznika(zadanie):
+    return Sprzedaz.objects.filter(
+        produkt__in=zadanie.produkty.all(),
+        data_sprzedazy__range=(zadanie.data_start, zadanie.data_koniec),
+    )
+
+
+def nalicz_bonus(zadanie):
+    """Po osiagnieciu progu nalicza bonus mnoznika calej sprzedazy zadania
+    (takze wczesniejszej). Zwraca, czy prog jest osiagniety."""
+    if zadanie.mnoznik_mix is None or zadanie.prog_mix is None:
+        return False
+    sprzedaze = _sprzedaz_mnoznika(zadanie)
+    if (sprzedaze.aggregate(s=Sum('liczba_sztuk'))['s'] or 0) < zadanie.prog_mix:
+        return False
+    for s in sprzedaze.select_related('produkt'):
+        bonus = s.produkt.stawka * zadanie.mnoznik_mix * s.liczba_sztuk
+        if s.prowizja != bonus:
+            s.prowizja = bonus
+            s.save(update_fields=['prowizja'])
+    return True
+
+
+def przelicz_bonusy(zmiany):
+    """Po poprawce lub usunieciu sprzedazy: zmiany = [(produkt, dzien), ...].
+
+    Zadanie, ktore spadlo ponizej progu, traci naliczone bonusy.
+    """
+    mnozniki = Zadanie.objects.filter(typ=Zadanie.Typ.MIX_MNOZNIK).order_by('id')
+    dotkniete = {}
+    for produkt, dzien in zmiany:
+        for z in mnozniki.filter(produkty=produkt, data_start__lte=dzien, data_koniec__gte=dzien):
+            dotkniete[z.id] = z
+    for z in dotkniete.values():
+        if nalicz_bonus(z):
+            continue
+        _sprzedaz_mnoznika(z).update(prowizja=ZERO)
+        # Te same sprzedaze moga miec bonus z innego, zaliczonego zadania.
+        for inne in mnozniki.filter(data_start__lte=z.data_koniec, data_koniec__gte=z.data_start).exclude(id=z.id):
+            nalicz_bonus(inne)
+
+
 def postep_zadania(zadanie):
     """Wynik zadania razem z droga do najblizszego progu - do paskow postepu."""
     w = wynik_zadania(zadanie)

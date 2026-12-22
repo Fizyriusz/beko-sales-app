@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Produkt, Sprzedaz, Zadanie, Ekspozycja, GrupaProduktowa, Marka, KlientCounter, DzienPracy, GrafikPracy, PunktChecklisty, OdpowiedzChecklisty, TopGroup, TopSubGroup, TopListEntry, Alejka, MiejsceProduktu, ObiektMapy, Hala, TargetHali, \
 GRUPA_BEKO_MARKI, GRUPA_WHIRLPOOL_MARKI
-from . import rozliczenia as rozliczenia_mod, zadania_json, zadania_logika
+from . import prognoza as prognoza_mod, rozliczenia as rozliczenia_mod, zadania_json, zadania_logika
 from .models import RozliczenieMiesieczne
 from .models import ZestawSprzedazy
 from .forms import RozliczenieForm, ZadanieForm, ProduktForm, AlejkaForm, ObiektMapyForm, HalaForm, TargetHaliForm
@@ -18,7 +18,7 @@ from datetime import timedelta, datetime
 from rapidfuzz import fuzz, process 
 import re
 import json
-from django.db import models, IntegrityError
+from django.db import models, IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
@@ -93,7 +93,28 @@ def home_postep(request):
         zadania_logika.postep_zadania(z)
         for z in Zadanie.objects.filter(data_start__lte=today, data_koniec__gte=today).order_by('data_koniec', 'nazwa')
     ]
-    return render(request, 'produkty/_home_postep.html', {'target': target, 'zadania': zadania})
+    return render(request, 'produkty/_home_postep.html', {
+        'target': target, 'zadania': zadania, 'prognoza': _prognoza(request.user, today, target),
+    })
+
+
+def _prognoza(user, today, target):
+    cele = pracownicy = None
+    if target:
+        pracownicy = target['pracownicy']
+        wiersz = next(w for w in target['wiersze'] if w['miesiac'] == today.month)
+        cele = {'BEKO': wiersz['cel_beko'], 'WH': wiersz['cel_whirlpool']}
+    return prognoza_mod.prognoza_miesiaca(user, today, pracownicy, cele)
+
+
+@login_required
+def prognoza(request):
+    today = datetime.now().date()
+    hala = request.user.hale.filter(aktywna=True).first()
+    target = _postep_kwartalu(hala, today.year, TargetHali.kwartal_dla_miesiaca(today.month)) if hala else None
+    return render(request, 'produkty/prognoza.html', {
+        'p': _prognoza(request.user, today, target), 'miesiac': f'{MIESIACE_PL[today.month]} {today.year}',
+    })
 
 
 # Ustaw logger
@@ -240,23 +261,7 @@ def _zapisz_sprzedaz_i_zadania(zatwierdzone_modele, data_sprzedazy, nowe_modele_
             if (zadanie.typ == 'MIX_MNOZNIK'
                     and zadanie.mnoznik_mix is not None
                     and zadanie.prog_mix is not None):
-                sprzedane = Sprzedaz.objects.filter(
-                    produkt__in=zadanie.produkty.all(),
-                    data_sprzedazy__range=[zadanie.data_start, zadanie.data_koniec]
-                ).aggregate(models.Sum('liczba_sztuk'))['liczba_sztuk__sum'] or 0
-
-                if sprzedane >= zadanie.prog_mix:
-                    # Prog osiagniety - nalicz bonus mnoznika dla wszystkich
-                    # sprzedazy objetych zadaniem (takze wczesniejszych).
-                    sprzedaze_zadania = Sprzedaz.objects.filter(
-                        produkt__in=zadanie.produkty.all(),
-                        data_sprzedazy__range=[zadanie.data_start, zadanie.data_koniec]
-                    ).select_related('produkt')
-                    for s in sprzedaze_zadania:
-                        bonus = s.produkt.stawka * zadanie.mnoznik_mix
-                        if s.prowizja != bonus:
-                            s.prowizja = bonus
-                            s.save(update_fields=['prowizja'])
+                zadania_logika.nalicz_bonus(zadanie)
 
 
 @login_required
@@ -288,6 +293,10 @@ def sprzedaz(request):
 
         data_sprzedazy = request.POST.get('data_sprzedazy')
         modele_sprzedazy = request.POST.get('modele_sprzedazy')
+
+        if not (modele_sprzedazy or '').strip():
+            messages.error(request, 'Nic nie zapisano: nie dodano żadnego modelu.')
+            return redirect('produkty:sprzedaz')
 
         if modele_sprzedazy:
             modele = [model.strip().upper() for model in modele_sprzedazy.split('\n') if model.strip()]
@@ -342,6 +351,66 @@ def sprzedaz(request):
         'zadania_zestawowe': zadania_zestawowe,
     }
     return render(request, 'produkty/sprzedaz.html', context)
+
+@login_required
+def modele_json(request):
+    """Wszystkie modele do podpowiedzi: [[model, marka], ...]. Filtruje przegladarka."""
+    modele = [[m, marka or ''] for m, marka in Produkt.objects.order_by('model').values_list('model', 'marka')]
+    odpowiedz = JsonResponse(modele, safe=False)
+    odpowiedz['Cache-Control'] = 'private, max-age=300'
+    return odpowiedz
+
+
+def _sprzedaz_do_zmiany(request, sprzedaz_id):
+    """Sprzedaz moze zmienic jej autor albo admin."""
+    dostepne = Sprzedaz.objects.select_related('produkt')
+    if not request.user.is_staff:
+        dostepne = dostepne.filter(user=request.user)
+    return get_object_or_404(dostepne, id=sprzedaz_id)
+
+
+@login_required
+def sprzedaz_edytuj(request, sprzedaz_id):
+    wpis = _sprzedaz_do_zmiany(request, sprzedaz_id)
+    dane = {'model': wpis.produkt.model, 'liczba': wpis.liczba_sztuk, 'data': wpis.data_sprzedazy.isoformat()}
+    blad = None
+    if request.method == 'POST':
+        dane = {k: request.POST.get(k, '').strip() for k in dane}
+        produkt = Produkt.objects.filter(model__iexact=dane['model']).first()
+        try:
+            dzien = datetime.strptime(dane['data'], '%Y-%m-%d').date()
+        except ValueError:
+            dzien = None
+        if produkt is None:
+            blad = 'Nie ma takiego modelu w bazie. Wybierz model z podpowiedzi.'
+        elif dzien is None:
+            blad = 'Podaj poprawną datę.'
+        elif not dane['liczba'].isdecimal() or not 1 <= int(dane['liczba']) <= 1000:
+            blad = 'Liczba sztuk musi być od 1 do 1000.'
+        else:
+            stary = (wpis.produkt, wpis.data_sprzedazy)
+            if stary != (produkt, dzien):
+                wpis.prowizja = 0  # bonus nalezal do starego modelu / dnia
+            wpis.produkt, wpis.data_sprzedazy, wpis.liczba_sztuk = produkt, dzien, int(dane['liczba'])
+            with transaction.atomic():
+                wpis.save()
+                zadania_logika.przelicz_bonusy([stary, (produkt, dzien)])
+            messages.success(request, f'Poprawiono: {produkt.model}, {wpis.liczba_sztuk} szt.')
+            return redirect('produkty:daily_sales', dzien.year, dzien.month, dzien.day)
+    return render(request, 'produkty/sprzedaz_edytuj.html', {'wpis': wpis, 'dane': dane, 'blad': blad})
+
+
+@login_required
+def sprzedaz_usun(request, sprzedaz_id):
+    wpis = _sprzedaz_do_zmiany(request, sprzedaz_id)
+    dzien = wpis.data_sprzedazy
+    if request.method == 'POST':
+        with transaction.atomic():
+            wpis.delete()
+            zadania_logika.przelicz_bonusy([(wpis.produkt, dzien)])
+        messages.success(request, f'Usunięto: {wpis.produkt.model}, {wpis.liczba_sztuk} szt.')
+    return redirect('produkty:daily_sales', dzien.year, dzien.month, dzien.day)
+
 
 @login_required
 def sprzedaz_sukces(request):
@@ -1481,7 +1550,7 @@ def calendar_view(request, year=None, month=None):
 
 def daily_sales_view(request, year, month, day):
     date_of_sales = datetime(year, month, day).date()
-    sales = Sprzedaz.objects.filter(data_sprzedazy=date_of_sales).select_related('produkt').annotate(
+    sales = Sprzedaz.objects.filter(data_sprzedazy=date_of_sales).select_related('produkt', 'user').order_by('produkt__model', 'id').annotate(
         total_commission=models.F('liczba_sztuk') * models.F('produkt__stawka') + models.F('prowizja')
     )
 
@@ -2445,6 +2514,8 @@ def _postep_kwartalu(hala, rok, kwartal):
         suma_cel_b = target_kw.cel_beko
         suma_cel_w = target_kw.cel_whirlpool
 
+    brakuje = {'beko': max(suma_cel_b - suma_real_b, 0), 'whirlpool': max(suma_cel_w - suma_real_w, 0)}
+
     return {
         'hala': hala,
         'rok': rok,
@@ -2458,9 +2529,11 @@ def _postep_kwartalu(hala, rok, kwartal):
             'real_whirlpool': suma_real_w,
             'proc_beko': _procent(suma_real_b, suma_cel_b),
             'proc_whirlpool': _procent(suma_real_w, suma_cel_w),
-            'brakuje_beko': max(suma_cel_b - suma_real_b, 0),
-            'brakuje_whirlpool': max(suma_cel_w - suma_real_w, 0),
+            'brakuje_beko': brakuje['beko'],
+            'brakuje_whirlpool': brakuje['whirlpool'],
         },
+        'pracownicy': pracownicy,
+        'tempo': prognoza_mod.tempo_do_celu(pracownicy, rok, kwartal, brakuje, datetime.now().date()),
         'liczba_pracownikow': len(pracownicy),
         'ma_oficjalne': any(w['oficjalne'] for w in wiersze),
     }

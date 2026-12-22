@@ -2,6 +2,22 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
+    <script>
+    // Motyw ustawiany przed narysowaniem strony, zeby nie migala na bialo.
+    (function () {
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        window.ustawMotyw = function () {
+            let wybor = null;
+            try { wybor = localStorage.getItem('motyw'); } catch (e) {}
+            document.documentElement.dataset.bsTheme = wybor || (system.matches ? 'dark' : 'light');
+        };
+        ustawMotyw();
+        system.addEventListener('change', ustawMotyw);
+        // Wydruk zawsze jasny.
+        addEventListener('beforeprint', () => { document.documentElement.dataset.bsTheme = 'light'; });
+        addEventListener('afterprint', ustawMotyw);
+    })();
+    </script>
     <title>{% block title %}Aplikacja Sprzedażowa{% endblock %}</title>
     {% load static %}
     <link
@@ -11,7 +27,7 @@
         crossorigin="anonymous"
     />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="{% static 'produkty/style.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'produkty/style.css' %}?v=10">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 <body class="{% if not user.is_authenticated %}no-sidebar{% endif %}">
@@ -26,7 +42,8 @@
             <span class="badge bg-success shadow-sm d-none d-md-inline-block" style="font-size: 0.9rem;"><i class="fas fa-circle text-white me-1" style="font-size: 0.6rem; vertical-align: middle;"></i>Dzień Otwarty</span>
             <span class="badge bg-success shadow-sm d-md-none" title="Dzień Otwarty"><i class="fas fa-circle text-white"></i></span>
             {% endif %}
-            <span class="user-greeting ms-2">
+            <button type="button" class="przycisk-motywu" id="motyw" aria-label="Przełącz tryb ciemny" title="Tryb ciemny / jasny"><i class="fas fa-moon"></i></button>
+            <span class="user-greeting">
                 <i class="fas fa-user-circle text-primary fs-5 me-1 align-middle"></i>
                 <span class="d-none d-sm-inline align-middle">Witaj, </span>
                 <strong class="align-middle">{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</strong>
@@ -53,6 +70,7 @@
                         <li><a href="{% url 'produkty:calendar' %}">Kalendarz Sprzedaży</a></li>
                         <li><a href="{% url 'produkty:polecane_modele' %}">Polecane modele</a></li>
                         <li><a href="{% url 'produkty:realizacja_targetu' %}">Realizacja targetu</a></li>
+                        <li><a href="{% url 'produkty:prognoza' %}">Prognoza wypłaty</a></li>
                         <li><a href="{% url 'produkty:rozliczenia' %}">Rozliczenia i kwartał</a></li>
                     </ul>
                 </li>
@@ -147,6 +165,13 @@
             document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', przelacz));
             overlay.addEventListener('click', przelacz);
         }
+
+        const motyw = document.getElementById('motyw');
+        if (motyw) motyw.addEventListener('click', () => {
+            const nowy = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+            try { localStorage.setItem('motyw', nowy); } catch (e) {}
+            document.documentElement.dataset.bsTheme = nowy;
+        });
 
         document.querySelectorAll('.submenu-toggle').forEach(item => {
             item.addEventListener('click', event => {
